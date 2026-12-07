@@ -231,7 +231,8 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     if (!pageEl(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.type === "click" && hovered) choose(hovered);
+    // The host may have re-rendered since the last pointermove; fall back to what was actually clicked.
+    if (e.type === "click") choose(hovered?.isConnected ? hovered : pageEl(e.target)!);
   }
   function choose(el: Element) {
     stopPicking();
