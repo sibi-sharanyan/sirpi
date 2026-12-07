@@ -23,7 +23,7 @@ bun install
 bun run demo
 ```
 
-Open http://localhost:4000. That's a coffee roaster's dashboard with sirpi embedded. Without `LLM_BASE_URL` the demo uses a built-in mock model that understands "hide this", "make this table denser" and "add a button that exports this table to CSV". Switch user with `?as=bob`, and try a strict CSP with `?csp=strict`. To use a real model, set the `LLM_*` variables below before `bun run demo`.
+Open http://localhost:4000. That's Halden, a made-up coffee roaster's wholesale app (overview, orders, invoices, inventory, customers, all on mock JSON APIs) with sirpi embedded. Without `LLM_BASE_URL` the demo uses a built-in mock model that understands "hide this", "make this table denser" and "add a button that exports this table to CSV". Switch user with `?as=bob`, and try a strict CSP with `?csp=strict`. To use a real model, set the `LLM_*` variables below before `bun run demo`.
 
 ### 2. Run it for your app
 
@@ -164,7 +164,7 @@ src/server.ts        routes, SQLite, previews
 src/agent.ts         system prompt, tool calls, zod validation, one retry
 src/checks.ts        HMAC, CSS/JS checks, /u.js compilation
 src/client/          the runtime and panel (MIT): sirpi.ts, panel.ts, styles.ts, apis.ts
-demo/                the demo host app
+demo/                the demo host app (Halden) and its mock data
 test/, e2e/          unit and Playwright tests, mock LLM
 ```
 

@@ -112,7 +112,8 @@ test("JS mod: export button survives route changes and re-renders, and downloads
   const csv = await readFile((await (await download).path())!, "utf8");
   expect(csv.split("\n")[0]).toBe("id,cafe,coffee,kg,total,status,placed");
   expect(csv).toContain('1048,"Little Owl Café","Ethiopia Guji",12,486');
-  expect(csv.split("\n")).toHaveLength(8);
+  const { orders } = await (await page.request.get("/api/orders")).json();
+  expect(csv.split("\n")).toHaveLength(orders.length + 1);
 });
 
 test("removing a mod from My customizations undoes it", async ({ page }) => {
