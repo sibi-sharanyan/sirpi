@@ -81,7 +81,7 @@ const server = Bun.serve({
 
     "/preview/:file": {
       GET: authed((req, user) => {
-        const id = req.params.file.replace(/\.js$/, "");
+        const id = (req.params.file ?? "").replace(/\.js$/, "");
         const p = previews.get(id);
         if (!p || p.user !== user) return script("", "no-store");
         return script(compileMods([{ id, js: p.js }]));
@@ -97,8 +97,9 @@ const server = Bun.serve({
         if (!p || p.user !== user) return json({ error: "That preview expired. Ask again." }, 404);
         const error = checkMod(p, opts); // Re-check: config may have changed since the preview.
         if (error) return json({ error }, 422);
+        const replaces = p.replaces;
         db.transaction(() => {
-          if (p.replaces) deleteMod.run(p.replaces, user);
+          if (replaces) deleteMod.run(replaces, user);
           insertMod.run({ id, user, css: p.css, js: p.js, summary: p.summary, prompt: p.prompt, now: Date.now() });
         })();
         previews.delete(id);
@@ -108,7 +109,7 @@ const server = Bun.serve({
 
     "/mods/:id": {
       DELETE: authed((req, user) => {
-        deleteMod.run(req.params.id, user);
+        deleteMod.run(req.params.id ?? "", user);
         return json({ ok: true });
       }),
     },

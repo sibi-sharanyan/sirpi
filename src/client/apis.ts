@@ -18,7 +18,7 @@ const normalizePath = (p: string) => p.replace(/\/(\d+|[0-9a-f-]{16,})(?=\/|$)/g
 export function recordApis(win: { fetch: typeof fetch; location: { href: string; origin: string } }, store = new Map<string, ApiCall>()) {
   const original = win.fetch;
   win.fetch = async function (input: RequestInfo | URL, init?: RequestInit) {
-    const res = await original.call(this, input, init);
+    const res = await original.call(win, input, init);
     try {
       const url = new URL(input instanceof Request ? input.url : String(input), win.location.href);
       if (url.origin === win.location.origin && res.headers.get("content-type")?.includes("json")) {

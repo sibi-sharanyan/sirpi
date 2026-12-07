@@ -258,7 +258,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   const redraw = () => drawHighlight(hovered);
   pickBtn.addEventListener("click", startPicking);
 
-  addEventListener("keydown", (e) => {
+  addEventListener("keydown", (e: KeyboardEvent) => {
     if (picking) {
       if (e.key === "Escape") stopPicking(), open();
       else if (e.key === "ArrowUp" && hovered?.parentElement && hovered.parentElement !== document.body) drawHighlight(hovered.parentElement);
