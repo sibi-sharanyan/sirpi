@@ -31,7 +31,7 @@ function icon(path: string, size = 18) {
   return s;
 }
 const ICONS = {
-  chisel: `<path d="M4 20l5.6-5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M10.4 12l1.6 1.6 8.3-6.3-3.6-3.6z" fill="currentColor"/>`,
+  chisel: `<path d="M4 20l5.2-5.2" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><path d="M9.9 12.7l1.4 1.4 10-6.8-4.6-4.6z" fill="currentColor"/>`,
   target: `<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
   send: `<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
   close: `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
@@ -179,7 +179,8 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     const examples = ["Hide this", "Make this table denser", "Add a button that exports this table to CSV"];
     log.append(
       h("div", { class: "empty" },
-        h("p", {}, "Point at something on this page and say what you'd change. Only you see the result."),
+        h("h2", {}, "What would you change here?"),
+        h("p", {}, "Point at part of the page and describe the change. Only you will see it."),
         h("div", { class: "examples" }, ...examples.map((ex) =>
           h("button", { class: "example", type: "button", onclick: () => ((input.value = ex), autoGrow(), input.focus()) }, ex),
         )),
@@ -189,7 +190,11 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   emptyChat();
 
   function codeDetails(m: { css: string; js: string }) {
-    return h("details", { class: "code" },
+    const toggle = (e: Event) => {
+      const d = e.currentTarget as HTMLDetailsElement;
+      if (d.open) d.parentElement?.scrollIntoView({ block: "nearest" });
+    };
+    return h("details", { class: "code", ontoggle: toggle },
       h("summary", {}, "View code"),
       m.css ? h("pre", {}, h("code", {}, m.css)) : null,
       m.js ? h("pre", {}, h("code", {}, m.js)) : null,

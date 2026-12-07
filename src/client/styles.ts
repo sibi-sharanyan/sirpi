@@ -94,7 +94,8 @@ nav { display: flex; gap: 2px; margin-left: 6px; flex: 1; align-self: stretch; }
 @keyframes blink { 50% { opacity: 0.2; } }
 
 .empty { margin: auto 0 4px; color: var(--ink-2); }
-.empty p { margin: 0 0 10px; max-width: 30ch; }
+.empty h2 { margin: 0 0 6px; font: 400 21px/1.25 var(--serif); color: var(--ink); letter-spacing: -0.005em; }
+.empty p { margin: 0 0 14px; max-width: 34ch; }
 .examples { display: flex; flex-wrap: wrap; gap: 6px; }
 .example {
   padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 12.5px;
@@ -123,11 +124,14 @@ details.code summary {
   display: flex; align-items: center; gap: 5px;
 }
 details.code summary::-webkit-details-marker { display: none; }
-details.code summary::before { content: ""; border: 4px solid transparent; border-left-color: currentColor; transition: transform 120ms; transform-origin: 2px 4px; }
+details.code summary::before {
+  content: ""; width: 5px; height: 8px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transition: transform 120ms;
+}
 details.code[open] summary::before { transform: rotate(90deg); }
 details.code summary:hover { color: var(--ink); }
 pre {
-  margin: 8px 0 0; padding: 9px 10px; max-height: 180px; overflow: auto; border-radius: 8px;
+  margin: 8px 0 0; padding: 9px 10px; max-height: 150px; overflow: auto; border-radius: 8px;
   background: var(--bg-2); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 

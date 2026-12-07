@@ -1,4 +1,5 @@
-// Screenshots of the panel on the demo, light and dark. Needs `bun run demo` running.
+// Screenshots of the panel on the demo, light and dark. Needs a fresh `bun run demo` running
+// (it keeps two mods for alice and bob so the "My customizations" shot has content).
 // Usage: bun scripts/screenshots.ts [outDir]
 import { chromium, type Page } from "@playwright/test";
 
@@ -27,8 +28,18 @@ async function shoot(scheme: "light" | "dark") {
   await page.locator("#sirpi-root .preview").waitFor();
   await page.locator(".sirpi-export").first().waitFor();
   await page.locator("#sirpi-root details.code summary").last().click();
+  await page.waitForTimeout(300);
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/panel-${scheme}.png` });
+
+  const panel = page.locator("#sirpi-root");
+  await panel.getByRole("button", { name: "Keep" }).click();
+  await panel.locator("textarea").fill("add a ghost badge to the sidebar widget");
+  await page.keyboard.press("Enter");
+  await panel.getByRole("button", { name: "Keep" }).click();
+  await panel.getByRole("tab", { name: /My customizations/ }).click();
+  await panel.getByText("Broken.").waitFor({ timeout: 10_000 });
+  await page.screenshot({ path: `${out}/mine-${scheme}.png` });
   await ctx.close();
 }
 await shoot("light");
