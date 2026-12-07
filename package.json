@@ -1,0 +1,25 @@
+{
+  "name": "sirpi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:client": "bun build src/client/sirpi.ts --outfile dist/sirpi.js --format iife --minify --target browser",
+    "start": "bun run build:client && bun src/server.ts",
+    "demo": "bun run build:client && bun demo/run.ts",
+    "compile": "bun run build:client && bun build src/server.ts --compile --minify --outfile dist/sirpi",
+    "test": "bun run build:client && bun test test/",
+    "e2e": "bun run build:client && bunx --bun playwright test",
+    "smoke": "bun run compile && SIRPI_BIN=dist/sirpi bunx --bun playwright test -g 'hide this'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@medv/finder": "^4.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

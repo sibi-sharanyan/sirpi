@@ -1,0 +1,160 @@
+import { Database } from "bun:sqlite";
+import { z } from "zod";
+import { runAgent, type AgentInput } from "./agent";
+import { checkMod, compileMods, verifyUser } from "./checks";
+// Built by `bun run build:client`; embedded into the binary by `bun build --compile`.
+import runtimeJs from "../dist/sirpi.js" with { type: "text" };
+
+const env = process.env;
+for (const key of ["SIRPI_SECRET", "HOST_ORIGIN", "LLM_BASE_URL", "LLM_MODEL"])
+  if (!env[key]) throw new Error(`Missing env var ${key}. See README.md.`);
+
+const SECRET = env.SIRPI_SECRET!;
+const HOST_ORIGIN = env.HOST_ORIGIN!.replace(/\/$/, "");
+const JS_ON = env.SIRPI_JS === "on";
+const LLM = { baseUrl: env.LLM_BASE_URL!, apiKey: env.LLM_API_KEY, model: env.LLM_MODEL! };
+const opts = { jsOn: JS_ON, hostOrigin: HOST_ORIGIN };
+
+const db = new Database(env.SIRPI_DB ?? "sirpi.db", { create: true, strict: true });
+db.run("PRAGMA journal_mode = WAL");
+db.run(`CREATE TABLE IF NOT EXISTS mods (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, css TEXT NOT NULL, js TEXT NOT NULL, summary TEXT NOT NULL,
+  prompt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok', error TEXT, created_at INTEGER NOT NULL)`);
+db.run("CREATE INDEX IF NOT EXISTS mods_user ON mods (user_id, created_at)");
+
+type Mod = { id: string; css: string; js: string; summary: string; prompt: string; status: string; error: string | null; created_at: number };
+const listMods = db.query<Mod, [string]>(
+  "SELECT id, css, js, summary, prompt, status, error, created_at FROM mods WHERE user_id = ? ORDER BY created_at",
+);
+const getMod = db.query<Mod, [string, string]>("SELECT * FROM mods WHERE id = ? AND user_id = ?");
+const insertMod = db.query(
+  "INSERT INTO mods (id, user_id, css, js, summary, prompt, created_at) VALUES ($id, $user, $css, $js, $summary, $prompt, $now)",
+);
+const deleteMod = db.query("DELETE FROM mods WHERE id = ? AND user_id = ?");
+const markBroken = db.query("UPDATE mods SET status = 'broken', error = ? WHERE id = ? AND user_id = ?");
+
+type Preview = { user: string; css: string; js: string; summary: string; prompt: string; replaces?: string; at: number };
+const previews = new Map<string, Preview>(); // In memory: previews are short-lived and fine to lose on restart.
+const PREVIEW_TTL = 60 * 60_000;
+
+const cors = {
+  "access-control-allow-origin": HOST_ORIGIN,
+  "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+  "access-control-allow-headers": "content-type",
+  vary: "origin",
+};
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
+const script = (body: string, cache = "no-store") =>
+  new Response(body, { headers: { ...cors, "content-type": "text/javascript; charset=utf-8", "cache-control": cache } });
+
+/** Wraps a user-scoped handler: rejects requests whose ?user=&hash= don't match. */
+const authed =
+  (handler: (req: Bun.BunRequest, user: string) => Response | Promise<Response>) => async (req: Bun.BunRequest) => {
+    const q = new URL(req.url).searchParams;
+    const user = q.get("user");
+    if (!verifyUser(SECRET, user, q.get("hash"))) return json({ error: "Invalid user or hash." }, 401);
+    try {
+      return await handler(req, user!);
+    } catch (e) {
+      if (e instanceof z.ZodError) return json({ error: z.prettifyError(e) }, 400);
+      throw e;
+    }
+  };
+
+const ChatBody = z.object({
+  prompt: z.string().min(1).max(2000),
+  selector: z.string().max(500).optional(),
+  snapshot: z.string().max(8000).optional(),
+  apis: z.string().max(6000).optional(),
+  url: z.string().max(2000).optional(),
+  history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) })).max(10).optional(),
+  fix: z.string().optional(),
+});
+
+const server = Bun.serve({
+  port: Number(env.PORT ?? 3000),
+  idleTimeout: 120, // LLM calls can be slow.
+  routes: {
+    "/sirpi.js": () => script(runtimeJs, "public, max-age=300"),
+
+    "/u.js": { GET: authed((_, user) => script(compileMods(listMods.all(user)))) },
+
+    "/preview/:file": {
+      GET: authed((req, user) => {
+        const id = req.params.file.replace(/\.js$/, "");
+        const p = previews.get(id);
+        if (!p || p.user !== user) return script("", "no-store");
+        return script(compileMods([{ id, js: p.js }]));
+      }),
+    },
+
+    "/mods": {
+      GET: authed((_, user) => json(listMods.all(user))),
+      // Keep a preview.
+      POST: authed(async (req, user) => {
+        const { id } = z.object({ id: z.string() }).parse(await req.json());
+        const p = previews.get(id);
+        if (!p || p.user !== user) return json({ error: "That preview expired. Ask again." }, 404);
+        const error = checkMod(p, opts); // Re-check: config may have changed since the preview.
+        if (error) return json({ error }, 422);
+        db.transaction(() => {
+          if (p.replaces) deleteMod.run(p.replaces, user);
+          insertMod.run({ id, user, css: p.css, js: p.js, summary: p.summary, prompt: p.prompt, now: Date.now() });
+        })();
+        previews.delete(id);
+        return json(getMod.get(id, user));
+      }),
+    },
+
+    "/mods/:id": {
+      DELETE: authed((req, user) => {
+        deleteMod.run(req.params.id, user);
+        return json({ ok: true });
+      }),
+    },
+
+    "/errors": {
+      POST: authed(async (req, user) => {
+        const { id, message } = z.object({ id: z.string(), message: z.string() }).parse(await req.json());
+        markBroken.run(message.slice(0, 500), id, user);
+        return json({ ok: true });
+      }),
+    },
+
+    "/chat": {
+      POST: authed(async (req, user) => {
+        const body = ChatBody.parse(await req.json());
+        const mods = listMods.all(user);
+        const input: AgentInput = { ...body, fix: undefined, mods };
+        if (body.fix) {
+          const m = getMod.get(body.fix, user);
+          if (!m) return json({ error: "That customization no longer exists." }, 404);
+          input.fix = { ...m, error: m.error ?? "unknown error" };
+          input.mods = mods.filter((x) => x.id !== m.id);
+        }
+        let result;
+        try {
+          result = await runAgent(LLM, input, { jsOn: JS_ON, check: (m) => checkMod(m, opts) });
+        } catch (e) {
+          return json({ error: (e as Error).message }, 502);
+        }
+        if (result.kind === "error") return json({ error: result.message }, 422);
+        if (result.kind === "reply") return json({ reply: result.text });
+        const now = Date.now();
+        for (const [k, p] of previews) if (now - p.at > PREVIEW_TTL) previews.delete(k);
+        const id = crypto.randomUUID();
+        const { summary, css, js } = result;
+        previews.set(id, { user, summary, css, js, prompt: body.prompt, replaces: body.fix, at: now });
+        return json({ preview: { id, summary, css, js, replaces: body.fix } });
+      }),
+    },
+  },
+  fetch: (req) =>
+    req.method === "OPTIONS" ? new Response(null, { status: 204, headers: cors }) : json({ error: "Not found" }, 404),
+  error: (e) => {
+    console.error(e);
+    return json({ error: "Internal error" }, 500);
+  },
+});
+
+console.log(`sirpi listening on ${server.url} for ${HOST_ORIGIN} (JS mods ${JS_ON ? "on" : "off"})`);

@@ -1,0 +1,447 @@
+import { className as wordLikeClass, finder } from "@medv/finder";
+import { api, loadScript, onModError, recentApis, setKeptCss, setPreviewCss, unload, type Mod } from "./sirpi";
+import { STYLES } from "./styles";
+
+type Preview = { id: string; summary: string; css: string; js: string; replaces?: string };
+type Target = { el: Element; selector: string };
+
+/** Tiny DOM builder. Strings become text nodes, so page text and model output can never inject markup. */
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Record<string, unknown> = {},
+  ...children: (Node | string | null | false | undefined)[]
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v as EventListener);
+    else if (k === "class") el.className = v as string;
+    else if (v !== undefined && v !== false) el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of children) if (c) el.append(c);
+  return el;
+}
+
+function icon(path: string, size = 18) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("width", String(size));
+  s.setAttribute("height", String(size));
+  s.setAttribute("aria-hidden", "true");
+  s.innerHTML = path; // Static, trusted markup only.
+  return s;
+}
+const ICONS = {
+  chisel: `<path d="M4 20l5.6-5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M10.4 12l1.6 1.6 8.3-6.3-3.6-3.6z" fill="currentColor"/>`,
+  target: `<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
+  send: `<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  close: `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+};
+
+// ---------- Page snapshot for the agent: compact, indexed, values never included ----------
+
+const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "LINK", "META", "SVG", "PATH"]);
+
+function describe(el: Element) {
+  let s = el.tagName.toLowerCase();
+  if (el.id && /^[a-z][\w-]*$/i.test(el.id)) s += `#${el.id}`;
+  const cls = [...el.classList].filter(wordLikeClass).slice(0, 3);
+  if (cls.length) s += `.${cls.join(".")}`;
+  for (const a of ["role", "aria-label", "name", "type", "href", "data-testid", "title", "placeholder"]) {
+    const v = el.getAttribute(a);
+    if (v) s += ` ${a}="${v.slice(0, 40)}"`;
+  }
+  const text = [...el.childNodes]
+    .filter((n) => n.nodeType === Node.TEXT_NODE)
+    .map((n) => n.textContent)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text && !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) s += ` "${text.slice(0, 50)}"`;
+  return s;
+}
+
+function snapshot(picked: Element | null) {
+  const lines: string[] = [];
+  const add = (el: Element, depth: number, mark = "") => lines.push(`[${lines.length + 1}]${mark} ${"  ".repeat(depth)}${describe(el)}`);
+  const walk = (el: Element, depth: number, maxDepth: number) => {
+    let sameTag = 0;
+    let prevTag = "";
+    for (const child of el.children) {
+      if (lines.length >= 60 || SKIP.has(child.tagName.toUpperCase()) || child.id === "sirpi-root") continue;
+      sameTag = child.tagName === prevTag ? sameTag + 1 : 0;
+      prevTag = child.tagName;
+      if (sameTag === 3) lines.push(`     ${"  ".repeat(depth)}… more ${child.tagName.toLowerCase()} siblings`);
+      if (sameTag >= 3) continue;
+      add(child, depth);
+      if (depth < maxDepth) walk(child, depth + 1, maxDepth);
+    }
+  };
+  if (!picked) {
+    walk(document.body, 0, 5);
+    return lines.join("\n");
+  }
+  const ancestors: Element[] = [];
+  for (let a = picked.parentElement; a && a !== document.documentElement; a = a.parentElement) ancestors.unshift(a);
+  ancestors.slice(-4).forEach((a, i) => add(a, i));
+  const depth = Math.min(ancestors.length, 4);
+  add(picked, depth, " (picked)");
+  walk(picked, depth + 1, depth + 3);
+  return lines.join("\n");
+}
+
+const selectorFor = (el: Element) =>
+  finder(el, { root: document.body, className: (n) => wordLikeClass(n) && !n.startsWith("sirpi"), timeoutMs: 500 });
+
+// ---------- Panel ----------
+
+export function mountPanel(modsLoaded: Promise<Mod[]>) {
+  const root = h("div", { id: "sirpi-root" });
+  const shadow = root.attachShadow({ mode: "open" });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(STYLES);
+  shadow.adoptedStyleSheets = [sheet];
+  // Outside <body> so a host that re-renders body.innerHTML can't remove it.
+  document.documentElement.append(root);
+
+  let mods: Mod[] = [];
+  let target: Target | null = null;
+  let pending: (Preview & { card: HTMLElement; error?: string }) | null = null;
+  let busy = false;
+  const history: { role: "user" | "assistant"; text: string }[] = [];
+
+  // --- Structure ---
+  const bubble = h("button", { class: "bubble", "aria-label": "Customize this page", "aria-expanded": "false", title: "Customize this page" }, icon(ICONS.chisel, 22));
+  const log = h("div", { class: "log", "aria-live": "polite" });
+  const input = h("textarea", { rows: 1, placeholder: "Describe a change, like “hide this”", "aria-label": "Describe a change" });
+  const targetChip = h("div", { class: "chip", hidden: true });
+  const pickBtn = h("button", { class: "ghost", type: "button" }, icon(ICONS.target, 16), "Point at it");
+  const sendBtn = h("button", { class: "send", type: "button", "aria-label": "Send" }, icon(ICONS.send, 18));
+  const chatTab = h("button", { role: "tab", "aria-selected": "true", class: "tab" }, "Chat");
+  const count = h("span", { class: "count" });
+  const mineTab = h("button", { role: "tab", "aria-selected": "false", class: "tab" }, "My customizations", count);
+  const chatView = h("section", { class: "view chat", role: "tabpanel", "aria-label": "Chat" },
+    log,
+    h("div", { class: "composer" }, targetChip, h("div", { class: "field" }, input, h("div", { class: "row" }, pickBtn, sendBtn))),
+  );
+  const mineList = h("ul", { class: "mods" });
+  const mineView = h("section", { class: "view mine", role: "tabpanel", "aria-label": "My customizations", hidden: true }, mineList);
+  const closeBtn = h("button", { class: "icon-btn", "aria-label": "Close", title: "Close (Esc)" }, icon(ICONS.close, 16));
+  const panel = h("div", { class: "panel", role: "dialog", "aria-label": "sirpi", hidden: true },
+    h("header", {},
+      h("span", { class: "mark" }, icon(ICONS.chisel, 15), h("span", { class: "word" }, "sirpi")),
+      h("nav", { role: "tablist" }, chatTab, mineTab),
+      closeBtn,
+    ),
+    chatView,
+    mineView,
+  );
+  const highlight = h("div", { class: "hl", hidden: true });
+  const hlLabel = h("div", { class: "hl-label", hidden: true });
+  const pickHint = h("div", { class: "pick-hint", hidden: true }, "Click to choose. ", h("kbd", {}, "↑"), " picks the parent. ", h("kbd", {}, "Esc"), " cancels.");
+  shadow.append(highlight, hlLabel, pickHint, panel, bubble);
+
+  // --- Open / close / tabs ---
+  const isOpen = () => !panel.hidden;
+  function open(focus = true) {
+    panel.hidden = false;
+    bubble.setAttribute("aria-expanded", "true");
+    if (focus) input.focus();
+  }
+  function close() {
+    panel.hidden = true;
+    bubble.setAttribute("aria-expanded", "false");
+    bubble.focus();
+  }
+  function showTab(mine: boolean) {
+    chatView.hidden = mine;
+    mineView.hidden = !mine;
+    chatTab.setAttribute("aria-selected", String(!mine));
+    mineTab.setAttribute("aria-selected", String(mine));
+    if (!mine) input.focus();
+  }
+  bubble.addEventListener("click", () => (isOpen() ? close() : open()));
+  closeBtn.addEventListener("click", close);
+  chatTab.addEventListener("click", () => showTab(false));
+  mineTab.addEventListener("click", () => showTab(true));
+
+  // --- Chat log ---
+  function scrollLog() {
+    log.scrollTop = log.scrollHeight;
+  }
+  function say(role: "user" | "assistant" | "error", ...content: (Node | string | null)[]) {
+    log.querySelector(".empty")?.remove();
+    const msg = h("div", { class: `msg ${role}` }, ...content);
+    log.append(msg);
+    scrollLog();
+    return msg;
+  }
+  function emptyChat() {
+    const examples = ["Hide this", "Make this table denser", "Add a button that exports this table to CSV"];
+    log.append(
+      h("div", { class: "empty" },
+        h("p", {}, "Point at something on this page and say what you'd change. Only you see the result."),
+        h("div", { class: "examples" }, ...examples.map((ex) =>
+          h("button", { class: "example", type: "button", onclick: () => ((input.value = ex), autoGrow(), input.focus()) }, ex),
+        )),
+      ),
+    );
+  }
+  emptyChat();
+
+  function codeDetails(m: { css: string; js: string }) {
+    return h("details", { class: "code" },
+      h("summary", {}, "View code"),
+      m.css ? h("pre", {}, h("code", {}, m.css)) : null,
+      m.js ? h("pre", {}, h("code", {}, m.js)) : null,
+    );
+  }
+
+  // --- Target (picked element) ---
+  function setTarget(t: Target | null) {
+    target = t;
+    targetChip.hidden = !t;
+    targetChip.replaceChildren();
+    if (t)
+      targetChip.append(
+        icon(ICONS.target, 13),
+        h("code", { title: t.selector }, t.selector),
+        h("button", { class: "chip-x", "aria-label": "Clear target", onclick: () => (setTarget(null), input.focus()) }, icon(ICONS.close, 11)),
+      );
+  }
+
+  // --- Picker ---
+  let picking = false;
+  let hovered: Element | null = null;
+  function drawHighlight(el: Element | null) {
+    hovered = el;
+    highlight.hidden = hlLabel.hidden = !el;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    Object.assign(highlight.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    hlLabel.textContent = describe(el).split(" ")[0]!;
+    const top = r.top > 28 ? r.top - 26 : Math.min(r.bottom + 4, innerHeight - 26);
+    Object.assign(hlLabel.style, { left: `${Math.max(4, r.left)}px`, top: `${top}px` });
+  }
+  const pageEl = (t: EventTarget | null) => (t instanceof Element && t !== root && !root.contains(t) ? t : null);
+  function onMove(e: PointerEvent) {
+    const el = pageEl(e.target);
+    if (el && el !== hovered) drawHighlight(el);
+  }
+  function onPick(e: Event) {
+    if (!pageEl(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "click" && hovered) choose(hovered);
+  }
+  function choose(el: Element) {
+    stopPicking();
+    setTarget({ el, selector: selectorFor(el) });
+    open();
+  }
+  const swallow = ["pointerdown", "mousedown", "pointerup", "mouseup", "click"];
+  function startPicking() {
+    picking = true;
+    panel.hidden = true;
+    pickHint.hidden = false;
+    addEventListener("pointermove", onMove, true);
+    for (const t of swallow) addEventListener(t, onPick, true);
+    addEventListener("scroll", redraw, true);
+  }
+  function stopPicking() {
+    picking = false;
+    pickHint.hidden = true;
+    drawHighlight(null);
+    removeEventListener("pointermove", onMove, true);
+    for (const t of swallow) removeEventListener(t, onPick, true);
+    removeEventListener("scroll", redraw, true);
+  }
+  const redraw = () => drawHighlight(hovered);
+  pickBtn.addEventListener("click", startPicking);
+
+  addEventListener("keydown", (e) => {
+    if (picking) {
+      if (e.key === "Escape") stopPicking(), open();
+      else if (e.key === "ArrowUp" && hovered?.parentElement && hovered.parentElement !== document.body) drawHighlight(hovered.parentElement);
+      else if (e.key === "Enter" && hovered) choose(hovered);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (e.key === "Escape" && isOpen()) {
+      e.preventDefault();
+      close();
+    }
+  }, true);
+
+  // --- Previews ---
+  function discardPending() {
+    if (!pending) return;
+    unload(pending.id);
+    setPreviewCss("");
+    pending.card.classList.add("done");
+    pending.card.querySelector(".actions")?.replaceWith(h("p", { class: "status" }, "Undone."));
+    pending = null;
+  }
+
+  function showPreview(p: Preview) {
+    discardPending();
+    const keepBtn = h("button", { class: "primary", type: "button" }, "Keep");
+    const undoBtn = h("button", { class: "secondary", type: "button" }, "Undo");
+    const actions = h("div", { class: "actions" }, keepBtn, undoBtn);
+    const card = h("div", { class: "preview" },
+      h("p", { class: "status live" }, h("span", { class: "dot" }), "Previewing"),
+      h("p", { class: "summary" }, p.summary),
+      codeDetails(p),
+      actions,
+    );
+    say("assistant", card);
+    pending = { ...p, card };
+    setPreviewCss(p.css);
+    if (p.replaces) unload(p.replaces);
+    if (p.js) loadScript(`/preview/${p.id}.js`);
+    undoBtn.addEventListener("click", () => (discardPending(), input.focus()));
+    keepBtn.addEventListener("click", async () => {
+      keepBtn.disabled = undoBtn.disabled = true;
+      try {
+        const saved = await api<Mod>("POST", "/mods", { id: p.id });
+        const error = pending?.id === p.id ? pending.error : undefined;
+        pending = null;
+        setPreviewCss("");
+        mods = mods.filter((m) => m.id !== p.replaces).concat(saved);
+        setKeptCss(mods);
+        if (error) markBroken(saved.id, error, true);
+        renderMods();
+        card.classList.add("done");
+        actions.replaceWith(h("p", { class: "status kept" }, "Kept. It's in My customizations and will be here next time."));
+      } catch (e) {
+        keepBtn.disabled = undoBtn.disabled = false;
+        say("error", (e as Error).message);
+      }
+    });
+    keepBtn.focus();
+  }
+
+  // --- Send ---
+  async function send(prompt: string, fix?: Mod) {
+    if (busy || !prompt.trim()) return;
+    busy = true;
+    sendBtn.disabled = true;
+    const t = target && (document.querySelector(target.selector) ?? (target.el.isConnected ? target.el : null));
+    say("user", target && !fix ? h("code", { class: "on" }, target.selector) : null, prompt);
+    const working = say("assistant", h("span", { class: "working" }, "Working", h("i", {}), h("i", {}), h("i", {})));
+    try {
+      const res = await api<{ reply?: string; preview?: Preview }>("POST", "/chat", {
+        prompt,
+        selector: target && !fix ? target.selector : undefined,
+        snapshot: snapshot(fix ? null : t),
+        apis: recentApis() || undefined,
+        url: location.pathname,
+        history: history.slice(-6),
+        fix: fix?.id,
+      });
+      working.remove();
+      history.push({ role: "user", text: prompt });
+      if (res.reply) {
+        say("assistant", res.reply);
+        history.push({ role: "assistant", text: res.reply });
+      } else if (res.preview) {
+        showPreview(res.preview);
+        const p = res.preview;
+        history.push({ role: "assistant", text: `Previewing: ${p.summary}\n${p.css ? `CSS:\n${p.css}\n` : ""}${p.js ? `JS:\n${p.js}` : ""}`.slice(0, 3000) });
+      }
+    } catch (e) {
+      working.remove();
+      say("error", h("strong", {}, "Couldn't make that change. "), (e as Error).message);
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+    }
+  }
+
+  function submit() {
+    const prompt = input.value.trim();
+    if (!prompt) return;
+    input.value = "";
+    autoGrow();
+    send(prompt);
+  }
+  function autoGrow() {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+  }
+  input.addEventListener("input", autoGrow);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  });
+  sendBtn.addEventListener("click", submit);
+
+  // --- My customizations ---
+  function markBroken(id: string, message: string, resend = false) {
+    if (pending?.id === id) {
+      pending.error = message;
+      pending.card.querySelector(".warn")?.remove();
+      pending.card.querySelector(".summary")!.after(h("p", { class: "warn" }, `Problem: ${message}`));
+    }
+    const m = mods.find((x) => x.id === id);
+    if (m && (m.status !== "broken" || m.error !== message)) {
+      Object.assign(m, { status: "broken", error: message });
+      renderMods();
+    }
+    if (resend) api("POST", "/errors", { id, message }).catch(() => {});
+  }
+  onModError((id, message) => markBroken(id, message));
+
+  function renderMods() {
+    count.textContent = mods.length ? String(mods.length) : "";
+    mineList.replaceChildren();
+    if (!mods.length) {
+      mineList.append(h("li", { class: "empty" }, h("p", {}, "No customizations yet. Anything you keep from the chat shows up here.")));
+      return;
+    }
+    for (const m of [...mods].reverse()) {
+      const broken = m.status === "broken";
+      const kind = [m.css && "CSS", m.js && "JS"].filter(Boolean).join(" + ");
+      const date = new Date(m.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      mineList.append(
+        h("li", { class: broken ? "mod broken" : "mod", "data-id": m.id },
+          h("div", { class: "mod-head" },
+            h("p", { class: "summary" }, m.summary),
+            h("span", { class: "meta" }, h("span", { class: "kind" }, kind), date),
+          ),
+          broken ? h("p", { class: "warn" }, h("strong", {}, "Broken. "), m.error ?? "") : null,
+          codeDetails(m),
+          h("div", { class: "actions" },
+            broken ? h("button", { class: "primary", type: "button", onclick: () => fixMod(m) }, "Fix") : null,
+            h("button", { class: "secondary", type: "button", onclick: () => removeMod(m) }, "Remove"),
+          ),
+        ),
+      );
+    }
+  }
+
+  async function removeMod(m: Mod) {
+    try {
+      await api("DELETE", `/mods/${m.id}`);
+      unload(m.id);
+      mods = mods.filter((x) => x.id !== m.id);
+      setKeptCss(mods);
+      renderMods();
+      mineTab.focus();
+    } catch (e) {
+      say("error", (e as Error).message);
+    }
+  }
+
+  function fixMod(m: Mod) {
+    showTab(false);
+    setTarget(null);
+    send(`Fix “${m.summary}”`, m);
+  }
+
+  modsLoaded.then((loaded) => {
+    mods = loaded;
+    renderMods();
+  });
+}
