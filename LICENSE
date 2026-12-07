@@ -1,0 +1,14 @@
+sirpi is dual-licensed by directory:
+
+- The client runtime, everything under src/client/ (bundled as /sirpi.js and
+  embedded in host pages), is licensed under the MIT License.
+  See licenses/MIT.txt.
+
+- Everything else in this repository (the server, agent, checks, demo, tests
+  and scripts) is licensed under the GNU Affero General Public License,
+  version 3. See licenses/AGPL-3.0.txt.
+
+In short: you can embed sirpi.js in any app, closed or open. If you modify the
+server and let people use it over a network, share your changes under the AGPL.
+
+Copyright (c) 2026 sirpi contributors

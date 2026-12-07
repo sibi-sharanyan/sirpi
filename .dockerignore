@@ -1,0 +1,9 @@
+node_modules
+dist
+*.db*
+docs
+demo
+e2e
+test
+test-results
+.git

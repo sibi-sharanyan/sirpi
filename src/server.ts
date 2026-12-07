@@ -83,7 +83,7 @@ const server = Bun.serve({
       GET: authed((req, user) => {
         const id = (req.params.file ?? "").replace(/\.js$/, "");
         const p = previews.get(id);
-        if (!p || p.user !== user) return script("", "no-store");
+        if (!p || p.user !== user) return script("");
         return script(compileMods([{ id, js: p.js }]));
       }),
     },

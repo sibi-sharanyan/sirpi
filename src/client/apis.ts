@@ -45,5 +45,5 @@ export function recordApis(win: { fetch: typeof fetch; location: { href: string;
 
 export const describeApis = (store: Map<string, ApiCall>) =>
   [...store.values()]
-    .map((c) => `${c.method} ${c.path}${c.request ? ` body ${c.request}` : ""} -> ${c.response}`)
+    .map((c) => `${c.method} ${c.path}${c.request ? ` body ${c.request}` : ""} → ${c.response}`)
     .join("\n");

@@ -165,14 +165,11 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   mineTab.addEventListener("click", () => showTab(true));
 
   // --- Chat log ---
-  function scrollLog() {
-    log.scrollTop = log.scrollHeight;
-  }
   function say(role: "user" | "assistant" | "error", ...content: (Node | string | null)[]) {
     log.querySelector(".empty")?.remove();
     const msg = h("div", { class: `msg ${role}` }, ...content);
     log.append(msg);
-    scrollLog();
+    log.scrollTop = log.scrollHeight;
     return msg;
   }
   function emptyChat() {
@@ -338,8 +335,8 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
       const res = await api<{ reply?: string; preview?: Preview }>("POST", "/chat", {
         prompt,
         selector: target && !fix ? target.selector : undefined,
-        snapshot: snapshot(fix ? null : t),
-        apis: recentApis() || undefined,
+        snapshot: snapshot(fix ? null : t).slice(0, 8000),
+        apis: recentApis().slice(0, 6000) || undefined,
         url: location.pathname,
         history: history.slice(-6),
         fix: fix?.id,

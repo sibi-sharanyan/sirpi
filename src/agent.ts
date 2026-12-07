@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ModOutput = z
+const ModOutput = z
   .object({
     summary: z.string().min(1).max(300),
     css: z.string().max(20_000).optional(),
@@ -85,12 +85,15 @@ const TOOLS = [
   },
 ];
 
+// Page-derived text can't close its own tag and pose as instructions.
+const untrusted = (s: string) => s.replace(/</g, "‹").replace(/>/g, "›");
+
 function userMessage(input: AgentInput) {
   const parts = [`<request>${input.prompt}</request>`];
-  if (input.url) parts.push(`<url>${input.url}</url>`);
+  if (input.url) parts.push(`<url>${untrusted(input.url)}</url>`);
   if (input.selector) parts.push(`<selector>${input.selector}</selector>`);
-  if (input.snapshot) parts.push(`<page_snapshot>\n${input.snapshot}\n</page_snapshot>`);
-  if (input.apis) parts.push(`<apis>\n${input.apis}\n</apis>`);
+  if (input.snapshot) parts.push(`<page_snapshot>\n${untrusted(input.snapshot)}\n</page_snapshot>`);
+  if (input.apis) parts.push(`<apis>\n${untrusted(input.apis)}\n</apis>`);
   if (input.mods?.length)
     parts.push(
       `<existing_mods>\n${input.mods.map((m) => `- ${m.summary}${m.css ? ` [css] ${m.css.slice(0, 300)}` : ""}${m.js ? ` [js] ${m.js.slice(0, 300)}` : ""}`).join("\n")}\n</existing_mods>`,

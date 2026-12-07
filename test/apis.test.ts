@@ -39,7 +39,7 @@ describe("recordApis", () => {
     await win.fetch("/api/orders", { method: "post", body: JSON.stringify({ cafe: "x", kg: 3 }) });
     await tick();
     expect(describeApis(store)).toBe(
-      "GET /api/orders/:id -> {id: number, status: string}\nPOST /api/orders body {cafe: string, kg: number} -> {ok: boolean}",
+      "GET /api/orders/:id → {id: number, status: string}\nPOST /api/orders body {cafe: string, kg: number} → {ok: boolean}",
     );
   });
 
