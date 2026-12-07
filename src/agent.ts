@@ -153,7 +153,7 @@ export async function runAgent(
   for (let attempt = 0; attempt < 2; attempt++) {
     const msg = await complete(llm, messages);
     const call = msg.tool_calls?.[0];
-    if (!call) return { kind: "reply", text: msg.content?.trim() || "I couldn't come up with a change for that." };
+    if (!call) return { kind: "reply", text: msg.content?.trim().slice(0, 2000) || "I couldn't come up with a change for that." };
     const result = parseCall(call, opts.check);
     if (typeof result !== "string") return result;
     lastError = result;

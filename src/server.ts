@@ -16,6 +16,7 @@ const LLM = { baseUrl: env.LLM_BASE_URL!, apiKey: env.LLM_API_KEY, model: env.LL
 const opts = { jsOn: JS_ON, hostOrigin: HOST_ORIGIN };
 
 const db = new Database(env.SIRPI_DB ?? "sirpi.db", { create: true, strict: true });
+db.run("PRAGMA busy_timeout = 5000");
 db.run("PRAGMA journal_mode = WAL");
 db.run(`CREATE TABLE IF NOT EXISTS mods (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, css TEXT NOT NULL, js TEXT NOT NULL, summary TEXT NOT NULL,
@@ -78,13 +79,14 @@ const server = Bun.serve({
   routes: {
     "/sirpi.js": () => script(runtimeJs, "public, max-age=300"),
 
-    "/u.js": { GET: authed((_, user) => script(compileMods(listMods.all(user)))) },
+    // With SIRPI_JS off, stored JS mods stop running too: it's the kill switch.
+    "/u.js": { GET: authed((_, user) => script(JS_ON ? compileMods(listMods.all(user)) : "")) },
 
     "/preview/:file": {
       GET: authed((req, user) => {
         const id = (req.params.file ?? "").replace(/\.js$/, "");
         const p = previews.get(id);
-        if (!p || p.user !== user) return script("");
+        if (!p || p.user !== user || !JS_ON) return script("");
         return script(compileMods([{ id, js: p.js }]));
       }),
     },

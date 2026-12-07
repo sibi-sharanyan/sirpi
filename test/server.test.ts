@@ -6,10 +6,11 @@ import { startMockLLM } from "./mock-llm";
 const HOST = "http://localhost:4999";
 const mock = startMockLLM(0);
 const procs: Bun.Subprocess[] = [];
+const DB = `/tmp/sirpi-test-${process.pid}.db`; // Shared by the JS-on and JS-off servers.
 
 async function startSirpi(port: number, js: "on" | "off") {
   const proc = Bun.spawn(["bun", "src/server.ts"], {
-    env: { ...process.env, PORT: String(port), SIRPI_SECRET: "test", HOST_ORIGIN: HOST, SIRPI_JS: js, SIRPI_DB: ":memory:", LLM_BASE_URL: `${mock.url}v1`, LLM_MODEL: "mock" },
+    env: { ...process.env, PORT: String(port), SIRPI_SECRET: "test", HOST_ORIGIN: HOST, SIRPI_JS: js, SIRPI_DB: DB, LLM_BASE_URL: `${mock.url}v1`, LLM_MODEL: "mock" },
     stdout: "pipe",
     stderr: "inherit",
   });
@@ -28,11 +29,13 @@ const post = (base: string, path: string, user: string, body: unknown) =>
   fetch(`${base}${path}?${q(user)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 beforeAll(async () => {
-  [on, off] = await Promise.all([startSirpi(4801, "on"), startSirpi(4802, "off")]);
-});
-afterAll(() => {
+  on = await startSirpi(4801, "on");
+  off = await startSirpi(4802, "off");
+}, 15_000);
+afterAll(async () => {
   procs.forEach((p) => p.kill());
   mock.stop();
+  for (const suffix of ["", "-wal", "-shm"]) await Bun.file(DB + suffix).delete().catch(() => {});
 });
 
 describe("server", () => {
@@ -102,6 +105,13 @@ describe("server", () => {
     expect((await js.json()).error).toContain("only allows style");
     const css = await (await post(off, "/chat", "alice", { prompt: "hide this", selector: ".a" })).json();
     expect(css.preview.css).toContain("display: none");
+  });
+
+  test("turning SIRPI_JS off stops stored JS mods from being served", async () => {
+    const chat = await (await post(on, "/chat", "dave", { prompt: "export this to csv", selector: "table" })).json();
+    await post(on, "/mods", "dave", { id: chat.preview.id });
+    expect(await (await fetch(`${on}/u.js?${q("dave")}`)).text()).toContain("__sirpi.mod");
+    expect(await (await fetch(`${off}/u.js?${q("dave")}`)).text()).toBe("");
   });
 
   test("invalid bodies get a 400", async () => {

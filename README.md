@@ -52,7 +52,7 @@ docker run -p 3000:3000 -v sirpi-data:/data -e SIRPI_SECRET -e HOST_ORIGIN -e LL
 | `LLM_BASE_URL` | yes | | OpenAI-compatible base URL (`.../v1`). |
 | `LLM_MODEL` | yes | | Model name. It must support tool calls. |
 | `LLM_API_KEY` | no | | Sent as a Bearer token. |
-| `SIRPI_JS` | no | off | `on` allows JS mods. Off means CSS-only. |
+| `SIRPI_JS` | no | off | `on` allows JS mods. Off means CSS-only, and stored JS mods stop being served. |
 | `PORT` | no | `3000` | |
 | `SIRPI_DB` | no | `sirpi.db` | SQLite file path. |
 
@@ -131,9 +131,9 @@ return sirpi.on("table.orders", (table) => {
 What sirpi does:
 
 - **Identity.** Every user-scoped request carries `user` and `hash`. The server checks the HMAC with a timing-safe compare and rejects mismatches with 401. A user can only read and change their own mods.
-- **CSS checks.** Rejects `url(`, `image-set(`, `@import`, `@font-face`, backslash escapes, and `[value…]` attribute selectors. These block the known CSS ways to load outside resources or leak what's typed into inputs.
-- **JS checks.** Syntax-checked with `Bun.Transpiler`. Rejects `eval`, `new Function`/`Function(`, `import(`, `document.cookie`, `localStorage`/`sessionStorage`, `XMLHttpRequest`/`WebSocket`/`EventSource`/`sendBeacon`, protocol-relative URLs, and absolute URLs whose origin isn't `HOST_ORIGIN`. `sirpi.fetch` also refuses other origins at runtime.
-- **JS is off by default.** With `SIRPI_JS` unset, only CSS mods are possible.
+- **CSS checks.** Rejects `url(`, `image-set(`, `@import`, `@font-face`, backslash escapes, and `[value…]` attribute selectors. The rules run on the CSS both with and without comments. Together they block the known CSS ways to load outside resources or leak what's typed into inputs.
+- **JS checks.** Syntax-checked with `Bun.Transpiler`. Rejects `eval`, `new Function`/`Function(`, `import(`, `document.cookie`, `localStorage`/`sessionStorage`, `XMLHttpRequest`/`WebSocket`/`EventSource`/`sendBeacon`, `\x`/`\u`/`\/` escapes, protocol-relative URLs, and absolute URLs whose origin isn't `HOST_ORIGIN`. `sirpi.fetch` also refuses other origins at runtime.
+- **JS is off by default.** With `SIRPI_JS` unset, only CSS mods are possible, and turning it off later stops stored JS mods from loading.
 - **No eval anywhere.** Mods load as script files from the sirpi origin, so a CSP without `unsafe-eval` keeps working.
 - **Page text is untrusted.** The prompt marks it as data, and `<`/`>` in it are neutralized so it can't close its own tag.
 

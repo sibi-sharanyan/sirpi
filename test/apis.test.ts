@@ -47,10 +47,14 @@ describe("recordApis", () => {
     const win = fakeWindow({
       "https://cdn.other/data.json": () => Response.json({ a: 1 }),
       "https://app.test/page": () => new Response("<html>", { headers: { "content-type": "text/html" } }),
+      "https://app.test/feed": () => new Response('{"a":1}\n', { headers: { "content-type": "application/x-ndjson" } }),
+      "https://app.test/big": () => new Response("{}", { headers: { "content-type": "application/json", "content-length": "5000000" } }),
     });
     const store = recordApis(win);
     await win.fetch("https://cdn.other/data.json");
     await win.fetch("/page");
+    await win.fetch("/feed");
+    await win.fetch("/big");
     await tick();
     expect(store.size).toBe(0);
   });

@@ -68,7 +68,9 @@ function safe(id: string, fn: () => unknown): Cleanup {
 function scan() {
   for (const w of watches) {
     for (const [el, cleanup] of w.live)
-      if (!el.isConnected || !el.matches(w.selector)) {
+      // Only on disconnect: cleaning up when an element stops matching can loop forever with
+      // mods like on("tr:not(.done)", el => { el.classList.add("done"); return () => ... }).
+      if (!el.isConnected) {
         w.live.delete(el);
         if (cleanup) safe(w.id, cleanup);
       }
@@ -82,13 +84,21 @@ function scan() {
 }
 new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
 
+function decode(s: string) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 function matchRoute(pattern: string, path: string): Record<string, string> | null {
   const p = pattern.replace(/\/$/, "").split("/");
   const s = path.replace(/\/$/, "").split("/");
   const params: Record<string, string> = {};
   for (let i = 0; i < p.length; i++) {
     if (p[i] === "*") return params;
-    if (p[i]!.startsWith(":") && s[i]) params[p[i]!.slice(1)] = decodeURIComponent(s[i]!);
+    if (p[i]!.startsWith(":") && s[i]) params[p[i]!.slice(1)] = decode(s[i]!);
     else if (p[i] !== s[i]) return null;
   }
   return p.length === s.length ? params : null;

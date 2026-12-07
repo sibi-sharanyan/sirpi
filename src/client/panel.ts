@@ -284,6 +284,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     if (!pending) return;
     unload(pending.id);
     setPreviewCss("");
+    if (pending.replaces) loadScript("/u.js"); // The mod being fixed was paused for the preview.
     pending.card.classList.add("done");
     pending.card.querySelector(".actions")?.replaceWith(h("p", { class: "status" }, "Undone."));
     pending = null;

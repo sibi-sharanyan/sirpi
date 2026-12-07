@@ -17,12 +17,14 @@ const CSS_RULES: [RegExp, string][] = [
   [/image-set\(/, "CSS can't use image-set( because it can load outside resources."],
   [/@import/, "CSS can't use @import."],
   [/@font-face/, "CSS can't use @font-face."],
-  [/\[\s*value\b/, "CSS can't select on [value] attributes (that can leak what you type)."],
+  [/\[\s*([\w*-]*\|)?\s*value\b/, "CSS can't select on [value] attributes (that can leak what you type)."],
 ];
 
 export function checkCss(css: string): string | null {
-  const s = css.replace(/\/\*[\s\S]*?\*\//g, "").toLowerCase();
-  for (const [re, msg] of CSS_RULES) if (re.test(s)) return msg;
+  const raw = css.toLowerCase();
+  // Check with and without comments: "/*" inside a string isn't a comment, and a comment can split a token.
+  const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const [re, msg] of CSS_RULES) if (re.test(raw) || re.test(stripped)) return msg;
   return null;
 }
 
@@ -30,7 +32,8 @@ const JS_RULES: [RegExp, string][] = [
   [/\beval\b/, "JS can't use eval."],
   [/\bFunction\s*\(/, "JS can't use new Function."],
   [/\bimport\s*\(/, "JS can't use import()."],
-  [/document\s*(\.|\[\s*['"`])\s*cookie/, "JS can't read or write document.cookie."],
+  [/\\(x|u|\/)/, "JS can't use \\x, \\u or \\/ escapes."],
+  [/document[^;]{0,40}(?<![\w-])cookie(?![\w-])|(?<![\w-])cookie(?![\w-])[^;]{0,40}document/, "JS can't read or write document.cookie."],
   [/\b(localStorage|sessionStorage)\b/, "JS can't use localStorage or sessionStorage."],
   [/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/, "JS must use sirpi.fetch for network requests."],
   [/['"`]\/\/[\w-]/, "JS can't use protocol-relative URLs."],

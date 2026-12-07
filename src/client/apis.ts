@@ -21,7 +21,9 @@ export function recordApis(win: { fetch: typeof fetch; location: { href: string;
     const res = await original.call(win, input, init);
     try {
       const url = new URL(input instanceof Request ? input.url : String(input), win.location.href);
-      if (url.origin === win.location.origin && res.headers.get("content-type")?.includes("json")) {
+      const type = res.headers.get("content-type") ?? "";
+      const size = Number(res.headers.get("content-length") ?? 0);
+      if (url.origin === win.location.origin && /^application\/([\w.-]+\+)?json\b/.test(type) && size < 1_000_000) {
         const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
         let request: string | undefined;
         if (typeof init?.body === "string") request = shapeOf(JSON.parse(init.body));

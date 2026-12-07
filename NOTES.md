@@ -7,9 +7,11 @@
 - **A preview's id becomes the mod's id on Keep.** The preview's JS is already running under that id, so Keep needs no reload and later error reports land on the saved mod. Keeping a Fix deletes the broken mod and inserts the fixed one.
 - **Added an `error` column** to `mods`, so the Fix action can tell the model what went wrong after a reload.
 - **A JS mod is a function body** (`function (sirpi) { … }`) that may `return` a cleanup. It's easier for a model than an arrow-function expression, and the server wraps it.
-- **`sirpi.on` runs the per-element cleanup when the element leaves the DOM or stops matching.** Without that, a host that re-renders by replacing one node would collect duplicate buttons. The observer also watches attributes, so class-based selectors work.
+- **`sirpi.on` runs the per-element cleanup when the element leaves the DOM.** Without that, a host that re-renders by replacing one node would collect duplicate buttons. It deliberately doesn't clean up when an element merely stops matching: a mod like `on("tr:not(.done)", el => { el.classList.add("done"); return undo })` would loop forever. The observer watches attributes, so elements that start matching through a class change are picked up.
+- **`SIRPI_JS=off` is also a kill switch.** `/u.js` and previews serve nothing, so stored JS mods stop running on the next page load.
 - **The guardrails are part of validation.** If a mod fails the CSS/JS checks, the model gets the reason and one retry, the same as a schema failure. The user only sees the error if the retry also fails.
-- **A few rejects beyond the spec:** any backslash in CSS (closes `u\72l(`-style escape bypasses), `XMLHttpRequest`/`WebSocket`/`EventSource`/`sendBeacon`, protocol-relative URLs, and `Function(` without `new`. `sirpi.fetch` also refuses other origins at runtime.
+- **A few rejects beyond the spec:** any backslash in CSS (closes `u\72l(`-style escape bypasses); `\x`, `\u` and `\/` escapes in JS (they can hide a URL from the origin check); `document?.cookie` and `{ cookie } = document`; `XMLHttpRequest`/`WebSocket`/`EventSource`/`sendBeacon`; protocol-relative URLs; and `Function(` without `new`. CSS is checked both with and without comments, since `/*` inside a string isn't a comment. `sirpi.fetch` also refuses other origins at runtime.
+- **An independent review pass** found three check bypasses and five logic issues, including the kill switch and the cleanup loop above. All eight are fixed and covered by tests.
 - **If the model answers in plain text** instead of a tool call, the text is shown as a reply rather than treated as an error.
 - **The panel mounts on `<html>`, outside `<body>`,** so a host that replaces `body.innerHTML` can't remove it.
 - **Picker keyboard:** hovering usually lands on the deepest node, so ↑ selects the parent and Enter picks. Esc cancels.
@@ -21,7 +23,7 @@
 ## Cut
 
 - Streaming, multiple models, multi-tenancy, an admin UI, rate limiting.
-- Recording `XMLHttpRequest` calls. Only `fetch` is recorded.
+- Recording `XMLHttpRequest` calls. Only `fetch` is recorded, and only `application/json` (or `+json`) responses under 1 MB.
 - Saving chat history. It lives in the panel and resets on reload.
 - Broken detection for CSS mods. Only JS mods (thrown errors, or `sirpi.on` selectors that never match) are marked broken.
 
