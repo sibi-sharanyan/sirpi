@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="72" alt="sirpi logo: a stone split along a line of drill holes">
+
 # sirpi
 
 Let each user of your web app reshape it for themselves: they point at part of the page, say what they want, and keep the change.

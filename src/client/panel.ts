@@ -31,7 +31,9 @@ function icon(path: string, size = 18) {
   return s;
 }
 const ICONS = {
-  chisel: `<path d="M4 20l5.2-5.2" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><path d="M9.9 12.7l1.4 1.4 10-6.8-4.6-4.6z" fill="currentColor"/>`,
+  // The sirpi mark: a stone split along a line of drill holes, the way Tamil stoneworkers split granite.
+  mark: `<path fill="currentColor" d="M7.5 3.5H13.6L12.846 7.427A1.6 1.6 0 0 0 12.254 10.573L11.746 13.427A1.6 1.6 0 0 0 11.154 16.573L10.4 20.5H7.5A4 4 0 0 1 3.5 16.5V7.5A4 4 0 0 1 7.5 3.5Z"/><path class="acc" transform="translate(2 -1.3)" d="M13.6 3.5H16.5A4 4 0 0 1 20.5 7.5V16.5A4 4 0 0 1 16.5 20.5H10.4L11.154 16.573A1.6 1.6 0 0 0 11.746 13.427L12.254 10.573A1.6 1.6 0 0 0 12.846 7.427Z"/>`,
+  markSmall: `<path fill="currentColor" d="M7.5 3.5H13.6L10.4 20.5H7.5A4 4 0 0 1 3.5 16.5V7.5A4 4 0 0 1 7.5 3.5Z"/><path class="acc" transform="translate(2 -1.3)" d="M13.6 3.5H16.5A4 4 0 0 1 20.5 7.5V16.5A4 4 0 0 1 16.5 20.5H10.4Z"/>`,
   target: `<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
   send: `<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
   close: `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
@@ -110,7 +112,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   const history: { role: "user" | "assistant"; text: string }[] = [];
 
   // --- Structure ---
-  const bubble = h("button", { class: "bubble", "aria-label": "Customize this page", "aria-expanded": "false", title: "Customize this page" }, icon(ICONS.chisel, 22));
+  const bubble = h("button", { class: "bubble", "aria-label": "Customize this page", "aria-expanded": "false", title: "Customize this page" }, icon(ICONS.mark, 24));
   const log = h("div", { class: "log", "aria-live": "polite" });
   const input = h("textarea", { rows: 1, placeholder: "Describe a change, like “hide this”", "aria-label": "Describe a change" });
   const targetChip = h("div", { class: "chip", hidden: true });
@@ -128,7 +130,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   const closeBtn = h("button", { class: "icon-btn", "aria-label": "Close", title: "Close (Esc)" }, icon(ICONS.close, 16));
   const panel = h("div", { class: "panel", role: "dialog", "aria-label": "sirpi", hidden: true },
     h("header", {},
-      h("span", { class: "mark" }, icon(ICONS.chisel, 15), h("span", { class: "word" }, "sirpi")),
+      h("span", { class: "mark" }, icon(ICONS.markSmall, 16), h("span", { class: "word" }, "sirpi")),
       h("nav", { role: "tablist" }, chatTab, mineTab),
       closeBtn,
     ),

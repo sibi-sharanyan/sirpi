@@ -37,3 +37,7 @@
 - **If a host assigns `document.adoptedStyleSheets` wholesale,** sirpi's sheets are dropped until the next load.
 - **The JS guardrails are a reject list, not a sandbox.** See the security section of the README.
 - **The Docker image was built and checked locally only:** the "hide this" and "bad hash" e2e tests pass against the container. There's no CI.
+
+## Logo
+
+The mark is a stone split along a line of drill holes. *Sirpi* (சிற்பி) is Tamil for sculptor, and Tamil stoneworkers split granite by drilling a row of small holes and driving wedges in, so the stone breaks exactly along that line. That is what sirpi does to an app: you point at a spot and it changes exactly there. The full mark (2 holes) is used at 24 px and up; at 16 px the holes are dropped. Rejected concepts: a chipped block (read as a file icon), corner brackets around a gem (read as a QR scanner), and a chisel (read as a person or a pen).

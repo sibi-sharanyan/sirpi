@@ -36,7 +36,6 @@ code, pre { font-family: var(--mono); font-size: 12px; }
   transition: transform 140ms ease;
 }
 .bubble:hover { transform: translateY(-1px); }
-.bubble[aria-expanded="true"] { transform: rotate(-12deg); }
 
 /* Panel */
 .panel {
@@ -52,7 +51,8 @@ header {
   display: flex; align-items: center; gap: 10px; padding: 10px 10px 0 14px;
   border-bottom: 1px solid var(--line);
 }
-.mark { display: flex; align-items: center; gap: 6px; padding-bottom: 9px; color: var(--accent); }
+.mark { display: flex; align-items: center; gap: 7px; padding-bottom: 9px; color: var(--ink); }
+.acc { fill: var(--accent); }
 .word { font: 400 18px/1 var(--serif); letter-spacing: 0.01em; color: var(--ink); }
 nav { display: flex; gap: 2px; margin-left: 6px; flex: 1; align-self: stretch; }
 .tab {
