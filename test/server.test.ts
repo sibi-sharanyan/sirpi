@@ -106,5 +106,7 @@ describe("server", () => {
 
   test("invalid bodies get a 400", async () => {
     expect((await post(on, "/chat", "alice", { prompt: "" })).status).toBe(400);
+    const bad = await fetch(`${on}/chat?${q("alice")}`, { method: "POST", body: "{nope" });
+    expect(bad.status).toBe(400);
   });
 });

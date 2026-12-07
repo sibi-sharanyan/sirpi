@@ -138,7 +138,10 @@ function makeApi(id: string, disposers: Cleanup[]) {
           if (active.cleanup) safe(id, active.cleanup);
           active = null;
         }
-        if (params && !active) active = { key: key!, cleanup: undefined }, (active.cleanup = safe(id, () => fn(params)));
+        if (params && !active) {
+          active = { key: key!, cleanup: undefined }; // Set first so a re-entrant check sees it as active.
+          active.cleanup = safe(id, () => fn(params));
+        }
       };
       routes.add(check);
       const off = once(() => {

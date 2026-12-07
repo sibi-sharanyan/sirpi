@@ -159,7 +159,11 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     mineTab.setAttribute("aria-selected", String(mine));
     if (!mine) input.focus();
   }
-  bubble.addEventListener("click", () => (isOpen() ? close() : open()));
+  bubble.addEventListener("click", () => {
+    if (picking) stopPicking();
+    if (isOpen()) close();
+    else open();
+  });
   closeBtn.addEventListener("click", close);
   chatTab.addEventListener("click", () => showTab(false));
   mineTab.addEventListener("click", () => showTab(true));
@@ -269,7 +273,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
       else return;
       e.preventDefault();
       e.stopPropagation();
-    } else if (e.key === "Escape" && isOpen()) {
+    } else if (e.key === "Escape" && isOpen() && [root, document.body, null].includes(document.activeElement as HTMLElement)) {
       e.preventDefault();
       close();
     }
@@ -315,6 +319,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
         renderMods();
         card.classList.add("done");
         actions.replaceWith(h("p", { class: "status kept" }, "Kept. It's in My customizations and will be here next time."));
+        input.focus();
       } catch (e) {
         keepBtn.disabled = undoBtn.disabled = false;
         say("error", (e as Error).message);
@@ -362,7 +367,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
 
   function submit() {
     const prompt = input.value.trim();
-    if (!prompt) return;
+    if (!prompt || busy) return;
     input.value = "";
     autoGrow();
     send(prompt);
@@ -381,7 +386,9 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   sendBtn.addEventListener("click", submit);
 
   // --- My customizations ---
+  const errors = new Map<string, string>(); // Reports can arrive before /mods has loaded.
   function markBroken(id: string, message: string, resend = false) {
+    errors.set(id, message);
     if (pending?.id === id) {
       pending.error = message;
       pending.card.querySelector(".warn")?.remove();
@@ -444,7 +451,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   }
 
   modsLoaded.then((loaded) => {
-    mods = loaded;
+    mods = loaded.map((m) => (errors.has(m.id) ? { ...m, status: "broken", error: errors.get(m.id)! } : m));
     renderMods();
   });
 }

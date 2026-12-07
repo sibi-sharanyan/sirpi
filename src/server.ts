@@ -57,6 +57,7 @@ const authed =
       return await handler(req, user!);
     } catch (e) {
       if (e instanceof z.ZodError) return json({ error: z.prettifyError(e) }, 400);
+      if (e instanceof SyntaxError) return json({ error: "Invalid JSON body." }, 400);
       throw e;
     }
   };
