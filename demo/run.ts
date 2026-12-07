@@ -1,7 +1,6 @@
 // One command for the demo: sirpi + the demo host app, plus the mock LLM when no real one is configured.
 // Run via `bun run demo` (which builds the client first).
 import { startMockLLM } from "../test/mock-llm";
-import { startDemo } from "./server";
 
 const env = process.env;
 env.PORT ??= "3000";
@@ -15,6 +14,8 @@ if (!env.LLM_BASE_URL) {
   env.LLM_MODEL = "mock";
   console.log(`No LLM_BASE_URL set: using the mock LLM at ${env.LLM_BASE_URL}`);
 }
+// Imported after the env is set: both modules read it at load time.
 await import("../src/server");
+const { startDemo } = await import("./server");
 const demo = startDemo(Number(env.DEMO_PORT ?? 4000));
 console.log(`\nDemo: ${demo.url}  (as Bob: ${demo.url}?as=bob, strict CSP: ${demo.url}?csp=strict)`);
