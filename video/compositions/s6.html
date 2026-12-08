@@ -1,0 +1,64 @@
+<template>
+<style>
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #e8ebe8; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; background: #fff;
+  box-shadow: 0 40px 90px -24px rgba(18, 24, 21, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f4f5f3; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 192px; top: 108px; background: #1b1e22; color: #fff; font: 600 44px/1.15 Outfit, sans-serif;
+  letter-spacing: -0.02em; padding: 14px 26px 16px; border-radius: 14px; white-space: nowrap; opacity: 0; }
+.cap span { display: inline-block; }
+.cursor { position: absolute; left: 0; top: 0; width: 40px; height: 58px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28)); }
+
+</style>
+<div id="root" data-composition-id="s6" data-width="1920" data-height="1080">
+
+<div class="cam" id="s6-cam"><div class="win">
+  <div class="bar"><i class="dot" style="left:18px"></i><i class="dot" style="left:38px"></i><i class="dot" style="left:58px"></i><div class="addr" id="s6-addr" data-layout-ignore>localhost:4000/invoices</div></div>
+  <div class="view" id="s6-view"><img id="s6-preview" src="assets/capture/inv-preview.png" alt=""><img id="s6-kept" src="assets/capture/inv-kept.png" alt=""></div>
+</div></div>
+<div class="cap" id="s6-cap"><span>Keep</span> <span>it</span></div>
+<svg class="cursor" id="s6-cur" viewBox="0 0 18 26"><path d="M1 1 L1 21.5 L6.2 16.6 L9.8 24.6 L13.2 23.1 L9.7 15.3 L16.4 15.3 Z" fill="#fff" stroke="#1b1e22" stroke-width="1.4" stroke-linejoin="round"/></svg>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 132, y: 48, scale: 1.15 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px - 2, y: c.y + c.scale * (py + V) - 2 });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, t);
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, t);
+}
+function capOut(tl, sel, t) { tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, t); }
+function click(tl, sel, t) {
+  tl.to(sel, { scale: 0.86, transformOrigin: "2px 2px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.08);
+}
+
+const tl = gsap.timeline({ paused: true });
+
+const Zin = cam(600, 330, 2.0, 960, 560);
+const K = cam(1209, 372, 2.4, 960, 560);
+gsap.set("#s6-kept", { opacity: 0 });
+tl.fromTo("#s6-cam", { x: Zin.x, y: Zin.y, scale: Zin.scale, filter: "blur(8px)" }, { x: F.x, y: F.y, scale: F.scale, filter: "blur(0px)", duration: 0.85, ease: "power2.inOut" }, 0);
+capIn(tl, "#s6-cap", 0.9);
+tl.fromTo("#s6-cur", { x: 1980, y: 900 }, { ...at(F, 1102, 421), duration: 0.75, ease: "power3.inOut" }, 1.0);
+click(tl, "#s6-cur", 1.9);
+tl.to("#s6-kept", { opacity: 1, duration: 0.12 }, 1.95);
+tl.to("#s6-cur", { opacity: 0, duration: 0.2 }, 2.2);
+tl.to("#s6-cam", { x: K.x, y: K.y, scale: K.scale, duration: 0.75, ease: "power2.inOut" }, 2.3);
+
+window.__timelines["s6"] = tl;
+})();
+</script>
+</template>

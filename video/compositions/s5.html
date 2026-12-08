@@ -1,0 +1,80 @@
+<template>
+<style>
+
+@font-face { font-family: "Iowan Old Style"; src: local("Iowan Old Style"), local("IowanOldStyle-Roman"); font-weight: 400; }
+@font-face { font-family: "Avenir Next"; src: local("AvenirNext-Regular"), local("Avenir Next"); font-weight: 400; }
+@font-face { font-family: "Avenir Next"; src: local("AvenirNext-DemiBold"), local("Avenir Next Demi Bold"); font-weight: 600; }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #e8ebe8; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; background: #fff;
+  box-shadow: 0 40px 90px -24px rgba(18, 24, 21, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f4f5f3; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 192px; top: 108px; background: #1b1e22; color: #fff; font: 600 44px/1.15 Outfit, sans-serif;
+  letter-spacing: -0.02em; padding: 14px 26px 16px; border-radius: 14px; white-space: nowrap; opacity: 0; }
+.cap span { display: inline-block; }
+.cursor { position: absolute; left: 0; top: 0; width: 40px; height: 58px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28)); }
+
+#s5-card { position: absolute; left: 150px; top: 200px; width: 1620px; height: 830px; background: #fff; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 40px 90px -24px rgba(18, 24, 21, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.06); font-family: "Avenir Next", sans-serif; color: #211b18; }
+.head { position: absolute; left: 48px; right: 48px; top: 30px; display: flex; justify-content: space-between; align-items: baseline; }
+.head h2 { font: 600 30px/1.2 "Avenir Next", sans-serif; }
+.head span { font-size: 23px; color: #6f6863; }
+.ths, .row { position: absolute; left: 48px; right: 48px; display: flex; align-items: center; }
+.ths { top: 96px; height: 52px; border-bottom: 2px solid #e2e1dc; font-size: 25px; font-weight: 500; color: #6f6863; }
+#s5-rows { position: absolute; left: 0; right: 0; top: 150px; height: 656px; overflow: hidden; }
+.row { top: 0; height: 82px; border-bottom: 2px solid #e2e1dc; font-size: 29px; }
+.c0 { width: 13.3%; } .c1 { width: 28.2%; } .c2 { width: 12.6%; } .c3 { width: 12.6%; } .c4 { width: 16.2%; padding-right: 32px; } .c5 { width: 17.1%; }
+.num { text-align: right; font-variant-numeric: tabular-nums; } .id, .muted { color: #6f6863; }
+.pill { font-style: normal; display: inline-block; padding: 3px 16px; border-radius: 999px; font-size: 25px; font-weight: 600; }
+.pill.due { color: #3a5a8c; background: rgba(58, 90, 140, 0.1); } .pill.paid { color: #2f7048; background: rgba(47, 112, 72, 0.1); }
+.pill.overdue { color: #b5322a; background: rgba(181, 50, 42, 0.09); }
+
+</style>
+<div id="root" data-composition-id="s5" data-width="1920" data-height="1080">
+
+<div id="s5-card"><div class="head"><h2>All invoices</h2><span>Net 14 days</span></div>
+<div class="ths" data-layout-ignore><span class="c0">Invoice</span><span class="c1">Café</span><span class="c2">Issued</span><span class="c3">Due</span><span class="c4 num">Amount</span><span class="c5">Status</span></div>
+<div id="s5-rows"><div class="row plain" id="s5-r0"><span class="c0 id">INV-0395</span><span class="c1">Tram Stop Coffee</span><span class="c2 muted">8 Dec</span><span class="c3">22 Dec</span><span class="c4 num">£945.00</span><span class="c5"><i class="pill due">Due</i></span></div><div class="row plain" id="s5-r1"><span class="c0 id">INV-0394</span><span class="c1">The Reading Room</span><span class="c2 muted">7 Dec</span><span class="c3">21 Dec</span><span class="c4 num">£291.00</span><span class="c5"><i class="pill due">Due</i></span></div><div class="row plain" id="s5-r2"><span class="c0 id">INV-0393</span><span class="c1">Harbour Bakehouse</span><span class="c2 muted">6 Dec</span><span class="c3">20 Dec</span><span class="c4 num">£312.00</span><span class="c5"><i class="pill paid">Paid</i></span></div><div class="row plain" id="s5-r3"><span class="c0 id">INV-0392</span><span class="c1">Little Owl Café</span><span class="c2 muted">5 Dec</span><span class="c3">19 Dec</span><span class="c4 num">£756.00</span><span class="c5"><i class="pill due">Due</i></span></div><div class="row plain" id="s5-r4"><span class="c0 id">INV-0391</span><span class="c1">Seven Hills Deli</span><span class="c2 muted">4 Dec</span><span class="c3">18 Dec</span><span class="c4 num">£412.50</span><span class="c5"><i class="pill paid">Paid</i></span></div><div class="row plain" id="s5-r5"><span class="c0 id">INV-0390</span><span class="c1">Kiln Street Kitchen</span><span class="c2 muted">4 Dec</span><span class="c3">18 Dec</span><span class="c4 num">£1,215.00</span><span class="c5"><i class="pill paid">Paid</i></span></div><div class="row plain" id="s5-r6"><span class="c0 id">INV-0389</span><span class="c1">North Bar Canteen</span><span class="c2 muted">3 Dec</span><span class="c3">17 Dec</span><span class="c4 num">£312.00</span><span class="c5"><i class="pill due">Due</i></span></div><div class="row plain" id="s5-r7"><span class="c0 id">INV-0388</span><span class="c1">Tram Stop Coffee</span><span class="c2 muted">2 Dec</span><span class="c3">16 Dec</span><span class="c4 num">£828.00</span><span class="c5"><i class="pill paid">Paid</i></span></div><div class="row late" id="s5-r8"><span class="c0 id">INV-0370</span><span class="c1">Moorside Books</span><span class="c2 muted">10 Nov</span><span class="c3">24 Nov</span><span class="c4 num">£396.00</span><span class="c5"><i class="pill overdue">Overdue</i></span></div><div class="row late" id="s5-r9"><span class="c0 id">INV-0369</span><span class="c1">Tram Stop Coffee</span><span class="c2 muted">9 Nov</span><span class="c3">23 Nov</span><span class="c4 num">£275.00</span><span class="c5"><i class="pill overdue">Overdue</i></span></div><div class="row late" id="s5-r10"><span class="c0 id">INV-0363</span><span class="c1">Saltaire Social</span><span class="c2 muted">3 Nov</span><span class="c3">17 Nov</span><span class="c4 num">£388.00</span><span class="c5"><i class="pill overdue">Overdue</i></span></div><div class="row late" id="s5-r11"><span class="c0 id">INV-0360</span><span class="c1">Pennine Cycle Café</span><span class="c2 muted">30 Oct</span><span class="c3">13 Nov</span><span class="c4 num">£660.00</span><span class="c5"><i class="pill overdue">Overdue</i></span></div></div></div>
+<div class="cap" id="s5-cap"><span>See</span> <span>it</span> <span>before</span> <span>you</span> <span>keep</span> <span>it</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 132, y: 48, scale: 1.15 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px - 2, y: c.y + c.scale * (py + V) - 2 });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, t);
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, t);
+}
+function capOut(tl, sel, t) { tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, t); }
+function click(tl, sel, t) {
+  tl.to(sel, { scale: 0.86, transformOrigin: "2px 2px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.08);
+}
+
+const tl = gsap.timeline({ paused: true });
+
+const H = 82;
+for (let i = 0; i < 8; i++) gsap.set(`#s5-r${i}`, { y: i * H });
+for (let k = 0; k < 4; k++) gsap.set(`#s5-r${8 + k}`, { y: (8 + k) * H + 120 });
+tl.fromTo("#s5-card", { scale: 1.06, opacity: 0.55, filter: "blur(10px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 0);
+capIn(tl, "#s5-cap", 0.35);
+for (let i = 0; i < 8; i++) tl.to(`#s5-r${i}`, { y: (i + 4) * H, duration: 0.7, ease: "power3.inOut" }, 0.9);
+for (let k = 0; k < 4; k++) tl.to(`#s5-r${8 + k}`, { y: k * H, duration: 0.8, ease: "expo.out" }, 0.95 + k * 0.07);
+tl.to("#s5-rows .late span:not(.c5)", { color: "#c62828", duration: 0.3, ease: "power2.out" }, 1.55);
+tl.set("#s5-rows .late", { fontWeight: 600 }, 1.6);
+
+window.__timelines["s5"] = tl;
+})();
+</script>
+</template>

@@ -7,3 +7,5 @@ playwright-report/
 *.bun-build
 .env
 .env.*
+video/renders/
+video/.hyperframes/

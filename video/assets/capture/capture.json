@@ -1,0 +1,95 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 810,
+    "scale": 2
+  },
+  "boxes": {
+    "bubble": {
+      "x": 1372,
+      "y": 742,
+      "width": 48,
+      "height": 48
+    },
+    "invTable": {
+      "x": 285,
+      "y": 271.75,
+      "width": 1102,
+      "height": 1849.25
+    },
+    "panel": {
+      "x": 1044,
+      "y": 150,
+      "width": 376,
+      "height": 580
+    },
+    "pickBtn": {
+      "x": 1070,
+      "y": 677,
+      "width": 99.15625,
+      "height": 30
+    },
+    "textarea": {
+      "x": 1070,
+      "y": 646,
+      "width": 326,
+      "height": 22
+    },
+    "sendBtn": {
+      "x": 1364,
+      "y": 676,
+      "width": 32,
+      "height": 32
+    },
+    "highlight": {
+      "x": 285,
+      "y": 271.75,
+      "width": 1102,
+      "height": 1849.25
+    },
+    "chip": {
+      "x": 1057,
+      "y": 584,
+      "width": 120.03125,
+      "height": 24
+    },
+    "previewCard": {
+      "x": 1059,
+      "y": 296.0625,
+      "width": 300,
+      "height": 171.453125
+    },
+    "keepBtn": {
+      "x": 1072,
+      "y": 424.515625,
+      "width": 60.234375,
+      "height": 30
+    },
+    "exportBtn": {
+      "x": 285,
+      "y": 548.03125,
+      "width": 91.65625,
+      "height": 29.5625
+    },
+    "rejectMsg": {
+      "x": 1059,
+      "y": 276.5,
+      "width": 346,
+      "height": 76.6875
+    }
+  },
+  "texts": {
+    "prompt": "Highlight overdue invoices in red and move them to the top",
+    "invSummary": "Highlighted overdue invoices in red and moved them to the top of the invoices table.",
+    "invCode": "table.invoices tbody tr.sirpi-overdue td { color: #c62828 !important; font-weight: 600 !important; }\n---\nlet ids = null;\nlet cancelled = false;\nconst mark = () => {\n  if (!ids) return;\n  const tbody = document.querySelector(\"table.invoices tbody\");\n  if (!tbody) return;\n  const rows = [...tbody.rows];\n  const over = rows.filter(r => ids.has((r.cells[0] && r.cells[0].textContent || \"\").trim()));\n  over.forEach(r => r.classList.add(\"sirpi-overdue\"));\n  over.slice().reverse().forEach(r => tbody.prepend(r));\n};\nconst off = sirpi.on(\"table.invoices tbody\", () => { mark(); });\nsirpi.fetch(\"/api/invoices\")\n  .then(r => r.json())\n  .then(d => {\n    if (cancelled) return;\n    ids = new Set((d.invoices || []).filter(i => /overdue/i.test(String(i.status))).map(i => String(i.id)));\n    mark();\n  })\n  .catch(() => {});\nreturn () => {\n  cancelled = true;\n  off();\n  document.querySelectorAll(\"tr.sirpi-overdue\").forEach(r => r.classList.remove(\"sirpi-overdue\"));\n};",
+    "stockSummary": "Shows roasted stock as a bar in the inventory table and flags coffees under 20 kg as Low.",
+    "stockCode": "table.inventory tr.sirpi-low td {\n  background: rgba(220, 53, 69, 0.08) !important;\n}\n.sirpi-stock {\n  display: flex !important;\n  flex-direction: column !important;\n  gap: 4px !important;\n  min-width: 120px !important;\n}\n.sirpi-bar {\n  height: 6px !important;\n  border-radius: 3px !important;\n  background: rgba(128, 128, 128, 0.25) !important;\n  overflow: hidden !important;\n}\n.sirpi-fill {\n  height: 100% !important;\n  background: #6f4e37 !important;\n}\ntr.sirpi-low .sirpi-fill {\n  background: #dc3545 !important;\n}\n.sirpi-flag {\n  align-self: flex-start !important;\n  font-size: 11px !important;\n  font-weight: 600 !important;\n  color: #dc3545 !important;\n  text-transform: uppercase !important;\n}\n---\nreturn sirpi.route(\"/inventory\", () => {\n  let stock = null, undo = [], gone = false;\n  const restore = () => { undo.forEach(f => f()); undo = []; };\n\n  function apply() {\n    restore();\n    const table = document.querySelector(\"table.inventory\");\n    if (!table || !stock || !stock.length) return;\n    const ths = [...table.querySelectorAll(\"thead th\")];\n    const idx = ths.findIndex(th => /roasted|stock/i.test(th.textContent) && !/green/i.test(th.textContent));\n    if (idx < 0) return;\n    const max = Math.max(1, ...stock.map(c => c.roastedKg || 0));\n    table.querySelectorAll(\"tbody tr\").forEach(row => {\n      const text = row.textContent;\n      const c = stock.find(s => s.name && text.includes(s.name));\n      const cell = row.children[idx];\n      if (!c || !cell) return;\n      const orig = cell.textContent;\n      const kg = Number(c.roastedKg) || 0;\n      const low = kg < 20;\n      const wrap = document.createElement(\"div\");\n      wrap.className = \"sirpi-stock\";\n      const num = document.createElement(\"span\");\n      num.textContent = kg + \" kg\";\n      const bar = document.createElement(\"div\");\n      bar.className = \"sirpi-bar\";\n      const fill = document.createElement(\"div\");\n      fill.className = \"sirpi-fill\";\n      fill.style.width = Math.round(kg / max * 100) + \"%\";\n      bar.appendChild(fill);\n      wrap.append(num, bar);\n      if (low) {\n        row.classList.add(\"sirpi-low\");\n        const flag = document.createElement(\"span\");\n        flag.className = \"sirpi-flag\";\n        flag.textContent = \"Low\";\n        wrap.appendChild(flag);\n      }\n      cell.textContent = \"\";\n      cell.appendChild(wrap);\n      undo.push(() => { cell.textContent = orig; row.classList.remove(\"sirpi-low\"); });\n    });\n  }\n\n  sirpi.fetch(\"/api/inventory\")\n    .then(r => r.json())\n    .then(d => { if (!gone) { stock = d.coffees || []; apply(); } })\n    .catch(() => {});\n\n  const off = sirpi.on(\"table.inventory\", () => apply());\n\n  return () => { gone = true; off(); restore(); };\n});",
+    "blurSummary": "Added a \"Blur contacts\" toggle above the customers table that blurs email addresses and phone numbers while on.",
+    "blurCode": ".sirpi-blur { filter: blur(5px) !important; user-select: none !important; }\n.sirpi-blur-toggle { margin: 0 0 8px !important; }\n---\nreturn sirpi.route(\"/customers\", () => {\n  let hidden = false;\n  const isContact = t => t.includes(\"@\") || (/^[\\d\\s()+-]+$/.test(t) && t.replace(/\\D/g, \"\").length >= 7);\n  const refresh = () => document.querySelectorAll(\".customers tbody td\").forEach(td =>\n    td.classList.toggle(\"sirpi-blur\", hidden && isContact(td.textContent.trim())));\n  const offCells = sirpi.on(\".customers tbody td\", td => {\n    td.classList.toggle(\"sirpi-blur\", hidden && isContact(td.textContent.trim()));\n    return () => td.classList.remove(\"sirpi-blur\");\n  });\n  const offTable = sirpi.on(\".customers\", table => {\n    const btn = sirpi.ui.button(\"Blur contacts: off\", () => {\n      hidden = !hidden;\n      btn.textContent = \"Blur contacts: \" + (hidden ? \"on\" : \"off\");\n      refresh();\n    });\n    btn.classList.add(\"sirpi-blur-toggle\");\n    table.parentNode.insertBefore(btn, table);\n    return () => btn.remove();\n  });\n  return () => {\n    hidden = false;\n    offCells();\n    offTable();\n    document.querySelectorAll(\".sirpi-blur\").forEach(el => el.classList.remove(\"sirpi-blur\"));\n  };\n});",
+    "exportSummary": "Added an \"Export CSV\" button to the Orders card that downloads all orders, not just the five shown.",
+    "exportCode": "return sirpi.route(\"/\", () => sirpi.on(\"section.orders-card\", card => {\n  if (card.querySelector(\".sirpi-export\")) return;\n  const btn = sirpi.ui.button(\"Export CSV\", async () => {\n    const res = await sirpi.fetch(\"/api/orders\");\n    const data = await res.json();\n    const rows = Array.isArray(data.orders) ? data.orders : [];\n    if (!rows.length) return;\n    const cols = Object.keys(rows[0]);\n    const esc = v => {\n      const s = v == null ? \"\" : String(v);\n      return /[\",\\n\\r]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s;\n    };\n    const csv = [cols.join(\",\"), ...rows.map(r => cols.map(c => esc(r[c])).join(\",\"))].join(\"\\n\");\n    const url = URL.createObjectURL(new Blob([csv], { type: \"text/csv\" }));\n    const a = document.createElement(\"a\");\n    a.href = url;\n    a.download = \"orders.csv\";\n    a.click();\n    setTimeout(() => URL.revokeObjectURL(url), 1000);\n  });\n  btn.classList.add(\"sirpi-export\");\n  btn.style.marginBottom = \"0.5rem\";\n  card.insertBefore(btn, card.firstChild);\n  return () => btn.remove();\n}));",
+    "csv": "id,cafe,coffee,kg,total,status,placed\n1048,Little Owl Café,Ethiopia Guji,12,486,Roasting,2026-12-08\n1047,Fern & Field,Colombia Huila,20,690,Packed,2026-12-07\n1046,Tram Stop Coffee,House Espresso,30,945,Shipped,2026-12-07\n1045,The Reading Room,Kenya Nyeri,6,291,Awaiting payment,2026-12-06\n1044,Harbour Bakehouse,Decaf Sugarcane,8,312,Shipped,2026-12-05\n1043,Little Owl Café,House Espresso,24,756,Shipped,2026-12-04\n1042,Seven Hills Deli,Brazil Cerrado,15,412.5,Shipped,2026-12-03\n1041,Kiln Street Kitchen,Ethiopia Guji,30,1215,Shipped,2026-12-03\n1040,North Bar Canteen,Decaf Sugarcane,8,312,Shipped,2026-12-02\n1039,Tram Stop Coffee,Colombia Huila,24,828,Shipped,2026-12-01\n1038,Quayside Kiosk,House Espresso,15,472.5,Shipped,2026-11-30\n1037,Fern & Field,Sumatra Mandheling,8,264,Shipped,2026-11-29\n1036,Saltaire Social,House Espresso,15,472.5,Shipped,2026-11-28\n1035,Moorside Books,Costa Rica Tarrazú,15,570,Shipped,2026-11-27\n1034,Quayside Kiosk,Costa Rica Tarrazú,15,570,Shipped,2026-11-26\n1033,Harbour Bakehouse,Ethiopia Guji,8,324,Shipped,2026-11-24\n1032,Saltaire Social,Ethiopia Guji,6,243,Shipped,2026-11-23\n1031,Quayside Kiosk,Decaf Sugarcane,12,468,Shipped,2026-11-22\n1030,Harbour Bakehouse,Guatemala Huehuetenango,10,360,Shipped,2026-11-21\n1029,The Reading Room,Colombia Huila,30,1035,Shipped,2026-11-20\n1028,Little Owl Café,Guatemala Huehuetenango,10,360,Shipped,2026-11-19\n1027,Saltaire Social,Costa Rica Tarrazú,15,570,Shipped,2026-11-18\n1026,Kiln Street Kitchen,Costa Rica Tarrazú,6,228,Shipped,2026-11-16\n1025,Pennine Cycle Café,Sumatra Mandheling,30,990,Shipped,2026-11-15\n1024,Kiln Street Kitchen,Costa Rica Tarrazú,30,1140,Shipped,2026-11-14\n1023,The Reading Room,Ethiopia Guji,15,607.5,Shipped,2026-11-12\n1022,Quayside Kiosk,Brazil Cerrado,24,660,Shipped,2026-11-11\n1021,Moorside Books,Sumatra Mandheling,12,396,Shipped,2026-11-09\n1020,Tram Stop Coffee,Brazil Cerrado,10,275,Shipped,2026-11-08\n1019,Pennine Cycle Café,Ethiopia Guji,30,1215,Shipped,2026-11-07\n1018,Moorside Books,Ethiopia Guji,15,607.5,Shipped,2026-11-06\n1017,Quayside Kiosk,Costa Rica Tarrazú,10,380,Shipped,2026-11-05\n1016,Saltaire Social,Sumatra Mandheling,15,495,Shipped,2026-11-03\n1015,Kiln Street Kitchen,Costa Rica Tarrazú,15,570,Shipped,2026-11-02\n1014,Saltaire Social,Kenya Nyeri,8,388,Shipped,2026-11-02\n1013,Quayside Kiosk,Rwanda Nyamasheke,20,840,Shipped,2026-10-31\n1012,Seven Hills Deli,Rwanda Nyamasheke,30,1260,Shipped,2026-10-30\n1011,Pennine Cycle Café,Brazil Cerrado,24,660,Shipped,2026-10-29\n1010,Kiln Street Kitchen,Brazil Cerrado,12,330,Shipped,2026-10-28\n1009,Seven Hills Deli,House Espresso,12,378,Shipped,2026-10-27",
+    "invoices": "[{\"id\":\"INV-0395\",\"cafe\":\"Tram Stop Coffee\",\"order\":1046,\"issued\":\"2026-12-08\",\"due\":\"2026-12-22\",\"amount\":945,\"status\":\"Due\"},{\"id\":\"INV-0394\",\"cafe\":\"The Reading Room\",\"order\":1045,\"issued\":\"2026-12-07\",\"due\":\"2026-12-21\",\"amount\":291,\"status\":\"Due\"},{\"id\":\"INV-0393\",\"cafe\":\"Harbour Bakehouse\",\"order\":1044,\"issued\":\"2026-12-06\",\"due\":\"2026-12-20\",\"amount\":312,\"status\":\"Paid\"},{\"id\":\"INV-0392\",\"cafe\":\"Little Owl Café\",\"order\":1043,\"issued\":\"2026-12-05\",\"due\":\"2026-12-19\",\"amount\":756,\"status\":\"Due\"},{\"id\":\"INV-0391\",\"cafe\":\"Seven Hills Deli\",\"order\":1042,\"issued\":\"2026-12-04\",\"due\":\"2026-12-18\",\"amount\":412.5,\"status\":\"Paid\"},{\"id\":\"INV-0390\",\"cafe\":\"Kiln Street Kitchen\",\"order\":1041,\"issued\":\"2026-12-04\",\"due\":\"2026-12-18\",\"amount\":1215,\"status\":\"Paid\"},{\"id\":\"INV-0389\",\"cafe\":\"North Bar Canteen\",\"order\":1040,\"issued\":\"2026-12-03\",\"due\":\"2026-12-17\",\"amount\":312,\"status\":\"Due\"},{\"id\":\"INV-0388\",\"cafe\":\"Tram Stop Coffee\",\"order\":1039,\"issued\":\"2026-12-02\",\"due\":\"2026-12-16\",\"amount\":828,\"status\":\"Paid\"},{\"id\":\"INV-0387\",\"cafe\":\"Quayside Kiosk\",\"order\":1038,\"issued\":\"2026-12-01\",\"due\":\"2026-12-15\",\"amount\":472.5,\"status\":\"Due\"},{\"id\":\"INV-0386\",\"cafe\":\"Fern & Field\",\"order\":1037,\"issued\":\"2026-11-30\",\"due\":\"2026-12-14\",\"amount\":264,\"status\":\"Paid\"},{\"id\":\"INV-0385\",\"cafe\":\"Saltaire Social\",\"order\":1036,\"issued\":\"2026-11-29\",\"due\":\"2026-12-13\",\"amount\":472.5,\"status\":\"Due\"},{\"id\":\"INV-0384\",\"cafe\":\"Moorside Books\",\"order\":1035,\"issued\":\"2026-11-28\",\"due\":\"2026-12-12\",\"amount\":570,\"status\":\"Due\"},{\"id\":\"INV-0383\",\"cafe\":\"Quayside Kiosk\",\"order\":1034,\"issued\":\"2026-11-27\",\"due\":\"2026-12-11\",\"amount\":570,\"status\":\"Due\"},{\"id\":\"INV-0382\",\"cafe\":\"Harbour Bakehouse\",\"order\":1033,\"issued\":\"2026-11-25\",\"due\":\"2026-12-09\",\"amount\":324,\"status\":\"Paid\"},{\"id\":\"INV-0381\",\"cafe\":\"Saltaire Social\",\"order\":1032,\"issued\":\"2026-11-24\",\"due\":\"2026-12-08\",\"amount\":243,\"status\":\"Due\"},{\"id\":\"INV-0380\",\"cafe\":\"Quayside Kiosk\",\"order\":1031,\"issued\":\"2026-11-23\",\"due\":\"2026-12-07\",\"amount\":468,\"status\":\"Paid\"},{\"id\":\"INV-0379\",\"cafe\":\"Harbour Bakehouse\",\"order\":1030,\"issued\":\"2026-11-22\",\"due\":\"2026-12-06\",\"amount\":360,\"status\":\"Paid\"},{\"id\":\"INV-0378\",\"cafe\":\"The Reading Room\",\"order\":1029,\"issued\":\"2026-11-21\",\"due\":\"2026-12-05\",\"amount\":1035,\"status\":\"Paid\"},{\"id\":\"INV-0377\",\"cafe\":\"Little Owl Café\",\"order\":1028,\"issued\":\"2026-11-20\",\"due\":\"2026-12-04\",\"amount\":360,\"status\":\"Paid\"},{\"id\":\"INV-0376\",\"cafe\":\"Saltaire Social\",\"order\":1027,\"issued\":\"2026-11-19\",\"due\":\"2026-12-03\",\"amount\":570,\"status\":\"Paid\"},{\"id\":\"INV-0375\",\"cafe\":\"Kiln Street Kitchen\",\"order\":1026,\"issued\":\"2026-11-17\",\"due\":\"2026-12-01\",\"amount\":228,\"status\":\"Paid\"},{\"id\":\"INV-0374\",\"cafe\":\"Pennine Cycle Café\",\"order\":1025,\"issued\":\"2026-11-16\",\"due\":\"2026-11-30\",\"amount\":990,\"status\":\"Paid\"},{\"id\":\"INV-0373\",\"cafe\":\"Kiln Street Kitchen\",\"order\":1024,\"issued\":\"2026-11-15\",\"due\":\"2026-11-29\",\"amount\":1140,\"status\":\"Paid\"},{\"id\":\"INV-0372\",\"cafe\":\"The Reading Room\",\"order\":1023,\"issued\":\"2026-11-13\",\"due\":\"2026-11-27\",\"amount\":607.5,\"status\":\"Paid\"},{\"id\":\"INV-0371\",\"cafe\":\"Quayside Kiosk\",\"order\":1022,\"issued\":\"2026-11-12\",\"due\":\"2026-11-26\",\"amount\":660,\"status\":\"Paid\"},{\"id\":\"INV-0370\",\"cafe\":\"Moorside Books\",\"order\":1021,\"issued\":\"2026-11-10\",\"due\":\"2026-11-24\",\"amount\":396,\"status\":\"Overdue\"},{\"id\":\"INV-0369\",\"cafe\":\"Tram Stop Coffee\",\"order\":1020,\"issued\":\"2026-11-09\",\"due\":\"2026-11-23\",\"amount\":275,\"status\":\"Overdue\"},{\"id\":\"INV-0368\",\"cafe\":\"Pennine Cycle Café\",\"order\":1019,\"issued\":\"2026-11-08\",\"due\":\"2026-11-22\",\"amount\":1215,\"status\":\"Paid\"},{\"id\":\"INV-0367\",\"cafe\":\"Moorside Books\",\"order\":1018,\"issued\":\"2026-11-07\",\"due\":\"2026-11-21\",\"amount\":607.5,\"status\":\"Paid\"},{\"id\":\"INV-0366\",\"cafe\":\"Quayside Kiosk\",\"order\":1017,\"issued\":\"2026-11-06\",\"due\":\"2026-11-20\",\"amount\":380,\"status\":\"Paid\"},{\"id\":\"INV-0365\",\"cafe\":\"Saltaire Social\",\"order\":1016,\"issued\":\"2026-11-04\",\"due\":\"2026-11-18\",\"amount\":495,\"status\":\"Paid\"},{\"id\":\"INV-0364\",\"cafe\":\"Kiln Street Kitchen\",\"order\":1015,\"issued\":\"2026-11-03\",\"due\":\"2026-11-17\",\"amount\":570,\"status\":\"Paid\"},{\"id\":\"INV-0363\",\"cafe\":\"Saltaire Social\",\"order\":1014,\"issued\":\"2026-11-03\",\"due\":\"2026-11-17\",\"amount\":388,\"status\":\"Overdue\"},{\"id\":\"INV-0362\",\"cafe\":\"Quayside Kiosk\",\"order\":1013,\"issued\":\"2026-11-01\",\"due\":\"2026-11-15\",\"amount\":840,\"status\":\"Paid\"},{\"id\":\"INV-0361\",\"cafe\":\"Seven Hills Deli\",\"order\":1012,\"issued\":\"2026-10-31\",\"due\":\"2026-11-14\",\"amount\":1260,\"status\":\"Paid\"},{\"id\":\"INV-0360\",\"cafe\":\"Pennine Cycle Café\",\"order\":1011,\"issued\":\"2026-10-30\",\"due\":\"2026-11-13\",\"amount\":660,\"status\":\"Overdue\"},{\"id\":\"INV-0359\",\"cafe\":\"Kiln Street Kitchen\",\"order\":1010,\"issued\":\"2026-10-29\",\"due\":\"2026-11-12\",\"amount\":330,\"status\":\"Paid\"},{\"id\":\"INV-0358\",\"cafe\":\"Seven Hills Deli\",\"order\":1009,\"issued\":\"2026-10-28\",\"due\":\"2026-11-11\",\"amount\":378,\"status\":\"Paid\"}]",
+    "reject": "Couldn't make that change. CSS can't use url( because it can load outside resources and leak page data."
+  }
+}

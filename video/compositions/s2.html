@@ -1,0 +1,78 @@
+<template>
+<style>
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #e8ebe8; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; background: #fff;
+  box-shadow: 0 40px 90px -24px rgba(18, 24, 21, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f4f5f3; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 192px; top: 108px; background: #1b1e22; color: #fff; font: 600 44px/1.15 Outfit, sans-serif;
+  letter-spacing: -0.02em; padding: 14px 26px 16px; border-radius: 14px; white-space: nowrap; opacity: 0; }
+.cap span { display: inline-block; }
+.cursor { position: absolute; left: 0; top: 0; width: 40px; height: 58px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28)); }
+
+.card { position: absolute; left: 192px; top: 250px; width: 1240px; padding: 56px 60px 52px; background: #fff; border-radius: 28px;
+  box-shadow: 0 40px 90px -24px rgba(18, 24, 21, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05); }
+.msg { display: flex; gap: 28px; }
+.msg + .msg { margin-top: 44px; padding-top: 44px; border-top: 1px solid #ebece9; }
+.av { flex: none; width: 76px; height: 76px; border-radius: 50%; background: #3a2e28; color: #efe8e1; font: 600 28px/76px Outfit, sans-serif; text-align: center; letter-spacing: 0.04em; }
+.av.bean { background: #251d19; position: relative; }
+.av.bean i { position: absolute; left: 27px; top: 18px; width: 22px; height: 38px; border-radius: 50%; background: #b5322a; transform: rotate(28deg); }
+.who { font: 600 30px/1.2 Outfit, sans-serif; }
+.who em { font-style: normal; font-weight: 400; color: #8a8f96; margin-left: 12px; font-size: 28px; }
+.txt { margin-top: 10px; font: 400 40px/1.35 Outfit, sans-serif; max-width: 1010px; }
+.status { margin-top: 22px; display: flex; align-items: center; gap: 16px; font: 500 30px/1 Outfit, sans-serif; color: #6f6863; }
+.status b { font-weight: 600; padding: 9px 16px; border-radius: 9px; background: #efeeea; color: #5d5650; }
+.roll { display: inline-block; height: 36px; overflow: hidden; line-height: 36px; }
+.strip { display: block; } .strip span { display: block; height: 36px; }
+
+</style>
+<div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+
+<div class="card" id="s2-card">
+  <div class="msg"><div class="av">AM</div><div><p class="who">Alice Moreau <em>Mon 26 Oct</em></p>
+    <p class="txt">Could overdue invoices show at the top? I miss them every Monday.</p></div></div>
+  <div class="msg" id="s2-reply"><div class="av bean"><i></i></div><div><p class="who">Halden team <em>Mon 26 Oct</em></p>
+    <p class="txt">Thanks Alice! We've added it to the roadmap.</p>
+    <div class="status"><b>Backlog</b><span class="roll" data-layout-ignore><span class="strip" id="s2-strip"><span>1 week</span><span>2 weeks</span><span>3 weeks</span><span>4 weeks</span><span>5 weeks</span><span>6 weeks</span></span></span><span class="tail">waiting</span></div></div></div>
+</div>
+<div class="cap" id="s2-capA"><span>She</span> <span>asked</span> <span>the</span> <span>Halden</span> <span>team</span></div>
+<div class="cap" id="s2-capB"><span>Six</span> <span>weeks</span> <span>later,</span> <span>it&#x27;s</span> <span>still</span> <span>waiting</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 132, y: 48, scale: 1.15 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px - 2, y: c.y + c.scale * (py + V) - 2 });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, t);
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, t);
+}
+function capOut(tl, sel, t) { tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, t); }
+function click(tl, sel, t) {
+  tl.to(sel, { scale: 0.86, transformOrigin: "2px 2px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.08);
+}
+
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo("#s2-card", { x: 300, opacity: 0.35, filter: "blur(14px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.32, ease: "power3.out" }, 0);
+capIn(tl, "#s2-capA", 0.25);
+tl.fromTo("#s2-reply", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 1.5);
+capOut(tl, "#s2-capA", 2.3);
+capIn(tl, "#s2-capB", 2.5);
+for (let i = 1; i < 6; i++) tl.set("#s2-strip", { y: -36 * i }, 2.6 + i * 0.2);
+
+window.__timelines["s2"] = tl;
+})();
+</script>
+</template>

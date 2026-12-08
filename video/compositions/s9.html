@@ -1,0 +1,69 @@
+<template>
+<style>
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #e8ebe8; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; background: #fff;
+  box-shadow: 0 40px 90px -24px rgba(18, 24, 21, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f4f5f3; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 192px; top: 108px; background: #1b1e22; color: #fff; font: 600 44px/1.15 Outfit, sans-serif;
+  letter-spacing: -0.02em; padding: 14px 26px 16px; border-radius: 14px; white-space: nowrap; opacity: 0; }
+.cap span { display: inline-block; }
+.cursor { position: absolute; left: 0; top: 0; width: 40px; height: 58px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28)); }
+
+#s9-flood { position: absolute; inset: 0; background: #1b1e22; }
+#s9-title { position: absolute; left: 192px; top: 290px; color: #fff; font: 600 68px/1.1 Outfit, sans-serif; letter-spacing: -0.025em; white-space: nowrap; }
+#s9-title span { display: inline-block; }
+#s9-code { position: absolute; left: 192px; top: 440px; width: 1536px; padding: 46px 54px; background: #26292e; border-radius: 22px; opacity: 0;
+  font: 500 34px/1.65 "IBM Plex Mono", monospace; color: #e8e9ea; white-space: pre; }
+#s9-code div { clip-path: inset(0 100% 0 0); }
+.p { color: #8a9099; } .t { color: #e8e9ea; } .k { color: #8fd3bf; } .s { color: #f0c98b; }
+#s9-facts { position: absolute; left: 192px; top: 760px; font: 500 38px/1.2 Outfit, sans-serif; color: #9aa0a7; white-space: nowrap; }
+#s9-facts span { display: inline-block; }
+
+</style>
+<div id="root" data-composition-id="s9" data-width="1920" data-height="1080">
+
+<div id="s9-flood"></div>
+<div id="s9-title"><span>For</span> <span>developers,</span> <span>it's</span> <span>one</span> <span>script</span> <span>tag</span></div>
+<div id="s9-code"><div id="s9-l1"><span class="p">&lt;</span><span class="t">script</span> <span class="k">src</span><span class="p">=</span><span class="s">"https://sirpi.example.com/sirpi.js"</span></div><div id="s9-l2">        <span class="k">data-user</span><span class="p">=</span><span class="s">"u_123"</span> <span class="k">data-hash</span><span class="p">=</span><span class="s">"5d41…c592"</span><span class="p">&gt;&lt;/</span><span class="t">script</span><span class="p">&gt;</span></div></div>
+<div id="s9-facts"><span>Self-hosted.</span> <span>Open</span> <span>source.</span> <span>Your</span> <span>model.</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 132, y: 48, scale: 1.15 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px - 2, y: c.y + c.scale * (py + V) - 2 });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, t);
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, t);
+}
+function capOut(tl, sel, t) { tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, t); }
+function click(tl, sel, t) {
+  tl.to(sel, { scale: 0.86, transformOrigin: "2px 2px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.08);
+}
+
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo("#s9-flood", { backgroundColor: "#e8ebe8" }, { backgroundColor: "#1b1e22", duration: 0.45, ease: "power2.inOut" }, 0);
+tl.fromTo("#s9-title span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, 0.5);
+tl.fromTo("#s9-code", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 0.95);
+tl.fromTo("#s9-l1", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "steps(44)" }, 1.0);
+tl.fromTo("#s9-l2", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "steps(40)" }, 1.95);
+tl.fromTo("#s9-facts span", { opacity: 0, color: "#4a4f56" }, { opacity: 1, color: "#9aa0a7", duration: 0.12, stagger: 0.09, ease: "none" }, 3.0);
+tl.to(["#s9-title", "#s9-code", "#s9-facts"], { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power3.in" }, 5.2);
+
+window.__timelines["s9"] = tl;
+})();
+</script>
+</template>
