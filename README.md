@@ -4,6 +4,10 @@
 
 Let each user of your web app reshape it for themselves: they point at part of the page, say what they want, and keep the change.
 
+[![Watch the 52-second demo: a user moves overdue invoices to the top of an app, just for herself](docs/sirpi-demo-poster.jpg)](docs/sirpi-demo.mp4)
+
+▶ [Watch the 52-second demo](docs/sirpi-demo.mp4)
+
 ![sirpi previewing an "Export CSV" button on the demo dashboard](docs/panel-light.png)
 
 | Dark mode | Picking an element | My customizations |
@@ -158,6 +162,8 @@ bun run typecheck
 The first e2e run may need `bunx playwright install chromium`. The mock model lives in `test/mock-llm.ts`. It returns deterministic tool calls based on keywords in the request (hide, denser, export, background, cookie, ghost, flaky).
 
 `bun scripts/screenshots.ts` regenerates the images in `docs/` against a fresh `bun run demo`.
+
+The demo film is a [HyperFrames](https://hyperframes.heygen.com) project in `video/`, cut from real captures of sirpi running on the demo with a real model: `bun video/capture.ts` captures, `python3 video/build-scenes.py` builds the scenes, `npx hyperframes render` renders. See `video/SPEC.md` and `video/REVIEW.md`.
 
 ## Layout
 

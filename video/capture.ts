@@ -106,7 +106,7 @@ const wishes = [
   { user: "jo", name: "blur", path: "/customers", table: "table.customers", prompt: "Add a toggle that blurs emails and phone numbers while I'm screen-sharing" },
   { user: "ravi", name: "export", path: "/", table: "table.orders", prompt: "Add a button that exports all orders to CSV, not just the 5 shown here" },
 ];
-for (const w of MODE === "reject" ? [] : wishes) {
+for (const w of MODE === "all" || MODE === "wishes" ? wishes : []) {
   const a = await session(w.user);
   await a.go(w.path);
   await rest(a.page);
@@ -150,6 +150,18 @@ if (MODE === "reject") {
   await shot(r.page, "reject");
   await box(r.page, "rejectMsg", "#sirpi-root .msg.error");
   texts.reject = (await panel(r.page).locator(".msg.error").textContent()) ?? "";
+}
+
+// 5. The app before sirpi is installed: same pages with the sirpi layer hidden (run after clearing Alice's mods).
+if (MODE === "nobubble") {
+  for (const user of ["alice", "bob"]) {
+    const s = await session(user);
+    await s.go("/invoices");
+    await rest(s.page);
+    await s.page.evaluate(() => document.getElementById("sirpi-root")?.style.setProperty("display", "none"));
+    await shot(s.page, `inv-${user}-nb`);
+    if (user === "alice") await shot(s.page, "inv-full-nb", true);
+  }
 }
 
 if (MODE === "all") texts.invoices = JSON.stringify((await (await fetch(`${DEMO}/api/invoices`)).json()).invoices);

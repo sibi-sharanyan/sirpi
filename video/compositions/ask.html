@@ -1,0 +1,99 @@
+<template>
+<style>
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #eef0ed; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #fff;
+  box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f6f7f5; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.tag { position: absolute; left: 86px; top: 7px; height: 32px; padding: 0 14px; border-radius: 9px; background: #1b1e22; color: #fff;
+  font: 600 19px/32px Outfit, sans-serif; letter-spacing: -0.01em; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 254px; top: 66px; background: #1b1e22; color: #fff; font: 600 50px/1.12 Outfit, sans-serif;
+  letter-spacing: -0.025em; padding: 16px 30px 18px; border-radius: 18px; white-space: nowrap; opacity: 0;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35); }
+.cap span, .big span { display: inline-block; }
+.big { position: absolute; left: 192px; font: 600 112px/1.04 Outfit, sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+.serif { font-family: "Iowan Old Style", serif; font-weight: 400; letter-spacing: -0.01em; }
+.nc { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.nc svg { position: absolute; left: -3px; top: -3px; width: 40px; height: 58px; filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.25)); }
+.nc path { fill: var(--c); stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
+.nc b { position: absolute; left: 28px; top: 46px; background: var(--c); color: #fff; font: 600 30px/1 Outfit, sans-serif;
+  padding: 9px 15px 10px; border-radius: 4px 13px 13px 13px; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+
+.cover { position: absolute; background: #fcfcfb; transform-origin: 100% 50%; opacity: 0; }
+
+</style>
+<div id="root" data-composition-id="ask" data-width="1920" data-height="1080">
+
+<div class="cam" id="ask-cam"><div class="win">
+  <div class="bar"><i class="dot" style="left:18px"></i><i class="dot" style="left:38px"></i><i class="dot" style="left:58px"></i><span class="tag" data-layout-ignore>Your app</span><div class="addr" id="ask-addr" data-layout-ignore>localhost:4000/invoices</div></div>
+  <div class="view" id="ask-view"><img id="ask-plain" src="assets/capture/inv-plain.png" alt=""><img id="ask-open" src="assets/capture/inv-open.png" alt=""><img id="ask-pick" src="assets/capture/inv-pick.png" alt=""><img id="ask-typed" src="assets/capture/inv-typed.png" alt=""><img id="ask-working" src="assets/capture/inv-working.png" alt=""><div class="cover" id="ask-c1" style="left:1067px;top:625px;width:324px;height:24px"></div><div class="cover" id="ask-c2" style="left:1067px;top:648px;width:72px;height:21px"></div></div>
+</div></div>
+<div class="nc" id="ask-alice" style="--c:#ff5a36"><svg viewBox="0 0 18 26"><path d="M1 1 L1 21.5 L6.2 16.6 L9.8 24.6 L13.2 23.1 L9.7 15.3 L16.4 15.3 Z"/></svg><b>Alice</b></div>
+<div class="cap" id="ask-k1" style="left:254px"><span>She</span> <span>points</span> <span>at</span> <span>it</span></div>
+<div class="cap" id="ask-k2" style="left:254px"><span>And</span> <span>says</span> <span>what</span> <span>she</span> <span>wants</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 254, y: 186, scale: 0.98 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px, y: c.y + c.scale * (py + V) });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+const words = (tl, sel, t, gap = 0.067) =>
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: gap, ease: "power2.out" }, t);
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0, filter: "blur(8px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.16, ease: "power2.out" }, t);
+}
+const capOut = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, t);
+const out = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, t);
+function click(tl, sel, t) {
+  tl.to(sel + " svg", { scale: 0.84, transformOrigin: "3px 3px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel + " svg", { scale: 1, duration: 0.16, ease: "power2.out" }, t + 0.08);
+}
+const move = (tl, sel, p, t, d = 0.7) => tl.to(sel, { x: p.x, y: p.y, duration: d, ease: "power3.inOut" }, t);
+
+const tl = gsap.timeline({ paused: true });
+
+const B2 = cam(...[1396, 766, 3.3, 900, 560]);
+const C2 = cam(1240, 648, 2.3, 1150, 640);
+gsap.set("#ask-cam", { x: B2.x, y: B2.y, scale: B2.scale });
+gsap.set(["#ask-open", "#ask-pick", "#ask-typed", "#ask-working"], { opacity: 0 });
+gsap.set("#ask-alice", { x: 1960, y: 1180 });
+move(tl, "#ask-alice", at(B2, 1396, 766), 0.0, 0.55);
+click(tl, "#ask-alice", 0.6);
+tl.to("#ask-open", { opacity: 1, duration: 0.15 }, 0.65);
+tl.to("#ask-cam", { x: F.x, y: F.y, scale: F.scale, duration: 0.7, ease: "power2.inOut" }, 0.7);
+move(tl, "#ask-alice", at(F, 1396, 766), 0.7, 0.7);
+move(tl, "#ask-alice", at(F, 1120, 692), 1.45, 0.45);
+click(tl, "#ask-alice", 2.0);
+tl.set("#ask-pick", { opacity: 1 }, 2.05);
+capIn(tl, "#ask-k1", 2.05);
+move(tl, "#ask-alice", at(F, 700, 330), 2.15, 0.5);
+click(tl, "#ask-alice", 2.85);
+tl.set(["#ask-c1", "#ask-c2"], { opacity: 1 }, 2.9);
+tl.to("#ask-typed", { opacity: 1, duration: 0.12 }, 2.9);
+tl.to("#ask-alice", { opacity: 0, duration: 0.15 }, 2.95);
+tl.to("#ask-cam", { x: C2.x, y: C2.y, scale: C2.scale, duration: 0.7, ease: "power2.inOut" }, 3.0);
+capOut(tl, "#ask-k1", 3.05);
+capIn(tl, "#ask-k2", 3.2);
+tl.fromTo("#ask-c1", { scaleX: 1 }, { scaleX: 0, duration: 1.2, ease: "steps(46)" }, 3.7);
+tl.fromTo("#ask-c2", { scaleX: 1 }, { scaleX: 0, duration: 0.35, ease: "steps(13)" }, 4.9);
+tl.set("#ask-alice", at(C2, 1310, 745), 5.25);
+tl.to("#ask-alice", { opacity: 1, duration: 0.12 }, 5.3);
+move(tl, "#ask-alice", at(C2, 1380, 692), 5.35, 0.4);
+click(tl, "#ask-alice", 5.8);
+tl.to("#ask-working", { opacity: 1, duration: 0.12 }, 5.85);
+tl.to("#ask-alice", { opacity: 0, duration: 0.15 }, 5.95);
+
+window.__timelines["ask"] = tl;
+})();
+</script>
+</template>

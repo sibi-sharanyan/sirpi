@@ -1,0 +1,112 @@
+<template>
+<style>
+
+@font-face { font-family: "Iowan Old Style"; src: local("Iowan Old Style"), local("IowanOldStyle-Roman"); font-weight: 400; }
+@font-face { font-family: "Avenir Next"; src: local("AvenirNext-Regular"), local("Avenir Next"); font-weight: 400; }
+@font-face { font-family: "Avenir Next"; src: local("AvenirNext-DemiBold"), local("Avenir Next Demi Bold"); font-weight: 600; }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #eef0ed; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #fff;
+  box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f6f7f5; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.tag { position: absolute; left: 86px; top: 7px; height: 32px; padding: 0 14px; border-radius: 9px; background: #1b1e22; color: #fff;
+  font: 600 19px/32px Outfit, sans-serif; letter-spacing: -0.01em; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 254px; top: 66px; background: #1b1e22; color: #fff; font: 600 50px/1.12 Outfit, sans-serif;
+  letter-spacing: -0.025em; padding: 16px 30px 18px; border-radius: 18px; white-space: nowrap; opacity: 0;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35); }
+.cap span, .big span { display: inline-block; }
+.big { position: absolute; left: 192px; font: 600 112px/1.04 Outfit, sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+.serif { font-family: "Iowan Old Style", serif; font-weight: 400; letter-spacing: -0.01em; }
+.nc { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.nc svg { position: absolute; left: -3px; top: -3px; width: 40px; height: 58px; filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.25)); }
+.nc path { fill: var(--c); stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
+.nc b { position: absolute; left: 28px; top: 46px; background: var(--c); color: #fff; font: 600 30px/1 Outfit, sans-serif;
+  padding: 9px 15px 10px; border-radius: 4px 13px 13px 13px; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+
+#in-t { top: 104px; font-size: 96px; }
+#in-ed { position: absolute; left: 192px; top: 268px; width: 1536px; height: 640px; background: #1b1e22; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.45); }
+#in-ed .fn { position: absolute; left: 0; right: 0; top: 0; height: 64px; border-bottom: 1px solid #2c3036; color: #9aa0a7; font: 500 24px/64px Outfit, sans-serif; padding-left: 32px; }
+.ln { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; font: 500 30px/1 "IBM Plex Mono", monospace; color: #e8e9ea; white-space: pre; }
+.ln b { width: 92px; text-align: right; padding-right: 30px; color: #5c636b; font-weight: 500; position: relative; height: 30px; }
+.ln b span { position: absolute; right: 30px; } .n2 { opacity: 0; }
+.ln.new { background: rgba(94, 194, 170, 0.14); box-shadow: inset 4px 0 0 #5ec2aa; }
+.ln.new code { clip-path: inset(0 100% 0 0); }
+.p { color: #8a9099; } .t { color: #e8e9ea; } .k { color: #8fd3bf; } .s { color: #f0c98b; }
+.pulse { position: absolute; left: 0; top: 0; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 7px solid #2c7a69; opacity: 0; }
+
+</style>
+<div id="root" data-composition-id="install" data-width="1920" data-height="1080">
+
+<div class="big" id="in-t"><span>You</span> <span>add</span> <span>one</span> <span>script</span> <span>tag.</span></div>
+<div id="in-ed"><div class="fn">halden/index.html</div><div class="ln" id="in-b0"><b>1</b><code><span class="p">&lt;!doctype html&gt;</span></code></div><div class="ln" id="in-b1"><b>2</b><code><span class="p">&lt;</span><span class="t">html</span> <span class="k">lang</span><span class="p">=</span><span class="s">"en"</span><span class="p">&gt;</span></code></div><div class="ln" id="in-b2"><b>3</b><code><span class="p">&lt;</span><span class="t">head</span><span class="p">&gt;</span></code></div><div class="ln" id="in-b3"><b>4</b><code>  <span class="p">&lt;</span><span class="t">title</span><span class="p">&gt;</span>Halden<span class="p">&lt;/</span><span class="t">title</span><span class="p">&gt;</span></code></div><div class="ln new" id="in-n0"><b>5</b><code>  <span class="p">&lt;</span><span class="t">script</span> <span class="k">src</span><span class="p">=</span><span class="s">"https://sirpi.halden.app/sirpi.js"</span></code></div><div class="ln new" id="in-n1"><b>6</b><code>          <span style="opacity:0.45"><span class="k">data-user</span><span class="p">=</span><span class="s">"u_123"</span> <span class="k">data-hash</span><span class="p">=</span><span class="s">"5d41…c592"</span></span><span class="p">&gt;&lt;/</span><span class="t">script</span><span class="p">&gt;</span></code></div><div class="ln" id="in-a0"><b><span class="n1">5</span><span class="n2">7</span></b><code>  <span class="p">&lt;</span><span class="t">link</span> <span class="k">rel</span><span class="p">=</span><span class="s">"stylesheet"</span> <span class="k">href</span><span class="p">=</span><span class="s">"/app.css"</span><span class="p">&gt;</span></code></div><div class="ln" id="in-a1"><b><span class="n1">6</span><span class="n2">8</span></b><code><span class="p">&lt;/</span><span class="t">head</span><span class="p">&gt;</span></code></div></div>
+<div class="cam" id="in-cam"><div class="win">
+  <div class="bar"><i class="dot" style="left:18px"></i><i class="dot" style="left:38px"></i><i class="dot" style="left:58px"></i><span class="tag" data-layout-ignore>Your app</span><div class="addr" id="in-addr" data-layout-ignore>localhost:4000/invoices</div></div>
+  <div class="view" id="in-view"><img id="in-nb" src="assets/capture/inv-alice-nb.png" alt=""><img id="in-b" src="assets/capture/inv-plain.png" alt=""></div>
+</div></div>
+<div class="pulse" id="in-p1"></div><div class="pulse" id="in-p2"></div>
+<div class="cap" id="in-c" style="left:1030px;top:512px"><span>Every</span> <span>user</span> <span>gets</span> <span>this</span> <span>button</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 254, y: 186, scale: 0.98 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px, y: c.y + c.scale * (py + V) });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+const words = (tl, sel, t, gap = 0.067) =>
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: gap, ease: "power2.out" }, t);
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0, filter: "blur(8px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.16, ease: "power2.out" }, t);
+}
+const capOut = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, t);
+const out = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, t);
+function click(tl, sel, t) {
+  tl.to(sel + " svg", { scale: 0.84, transformOrigin: "3px 3px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel + " svg", { scale: 1, duration: 0.16, ease: "power2.out" }, t + 0.08);
+}
+const move = (tl, sel, p, t, d = 0.7) => tl.to(sel, { x: p.x, y: p.y, duration: d, ease: "power3.inOut" }, t);
+
+const tl = gsap.timeline({ paused: true });
+
+const top0 = 64 + 22, H = 52;
+for (let i = 0; i < 4; i++) gsap.set(`#in-b${i}`, { y: top0 + i * H });
+for (let i = 0; i < 2; i++) gsap.set(`#in-n${i}`, { y: top0 + (4 + i) * H, opacity: 0 });
+for (let i = 0; i < 2; i++) gsap.set(`#in-a${i}`, { y: top0 + (4 + i) * H });
+gsap.set("#in-cam", { x: F.x, y: F.y, scale: F.scale, opacity: 0 });
+gsap.set("#in-b", { opacity: 0 });
+words(tl, "#in-t", 0.0, 0.06);
+tl.fromTo("#in-ed", { y: 30, opacity: 0.3 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 0.0);
+for (let i = 0; i < 2; i++) tl.to(`#in-a${i}`, { y: top0 + (6 + i) * H, duration: 0.4, ease: "power3.inOut" }, 0.6);
+tl.set("#in-ed .n1", { opacity: 0 }, 0.8);
+tl.set("#in-ed .n2", { opacity: 1 }, 0.8);
+tl.set(["#in-n0", "#in-n1"], { opacity: 1 }, 0.9);
+tl.to("#in-n0 code", { clipPath: "inset(0 0% 0 0)", duration: 0.85, ease: "steps(46)" }, 0.95);
+tl.to("#in-n1 code", { clipPath: "inset(0 0% 0 0)", duration: 0.65, ease: "steps(50)" }, 1.85);
+out(tl, "#in-t", 2.55);
+tl.to("#in-ed", { y: -1000, duration: 0.4, ease: "power3.in" }, 2.55);
+tl.set("#in-cam", { opacity: 1 }, 2.7);
+tl.fromTo("#in-cam", { y: F.y + 900 }, { y: F.y, duration: 0.55, ease: "expo.out", immediateRender: false }, 2.7);
+tl.to("#in-b", { opacity: 1, duration: 0.12 }, 3.2);
+const Bf = at(F, 1396, 766);
+gsap.set("#in-p1", { x: Bf.x, y: Bf.y, opacity: 0 });
+tl.fromTo("#in-p1", { opacity: 0.9, scale: 0.7 }, { opacity: 0, scale: 2.2, duration: 0.8, ease: "expo.out", immediateRender: false }, 3.22);
+const B2 = cam(...[1396, 766, 3.3, 900, 560]);
+tl.to("#in-cam", { x: B2.x, y: B2.y, scale: B2.scale, duration: 0.75, ease: "power2.inOut" }, 3.25);
+const Bz = at(B2, 1396, 766);
+gsap.set("#in-p2", { x: Bz.x, y: Bz.y, opacity: 0 });
+tl.fromTo("#in-p2", { opacity: 1, scale: 2.0 }, { opacity: 0, scale: 3.6, duration: 0.9, ease: "expo.out", immediateRender: false }, 4.05);
+capIn(tl, "#in-c", 3.9);
+
+window.__timelines["install"] = tl;
+})();
+</script>
+</template>

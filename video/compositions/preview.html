@@ -1,0 +1,104 @@
+<template>
+<style>
+
+@font-face { font-family: "Iowan Old Style"; src: local("Iowan Old Style"), local("IowanOldStyle-Roman"); font-weight: 400; }
+@font-face { font-family: "Avenir Next"; src: local("AvenirNext-Regular"), local("Avenir Next"); font-weight: 400; }
+@font-face { font-family: "Avenir Next"; src: local("AvenirNext-DemiBold"), local("Avenir Next Demi Bold"); font-weight: 600; }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #eef0ed; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #fff;
+  box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f6f7f5; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.tag { position: absolute; left: 86px; top: 7px; height: 32px; padding: 0 14px; border-radius: 9px; background: #1b1e22; color: #fff;
+  font: 600 19px/32px Outfit, sans-serif; letter-spacing: -0.01em; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 254px; top: 66px; background: #1b1e22; color: #fff; font: 600 50px/1.12 Outfit, sans-serif;
+  letter-spacing: -0.025em; padding: 16px 30px 18px; border-radius: 18px; white-space: nowrap; opacity: 0;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35); }
+.cap span, .big span { display: inline-block; }
+.big { position: absolute; left: 192px; font: 600 112px/1.04 Outfit, sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+.serif { font-family: "Iowan Old Style", serif; font-weight: 400; letter-spacing: -0.01em; }
+.nc { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.nc svg { position: absolute; left: -3px; top: -3px; width: 40px; height: 58px; filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.25)); }
+.nc path { fill: var(--c); stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
+.nc b { position: absolute; left: 28px; top: 46px; background: var(--c); color: #fff; font: 600 30px/1 Outfit, sans-serif;
+  padding: 9px 15px 10px; border-radius: 4px 13px 13px 13px; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+
+#pv-rows { position: absolute; left: 285px; top: 307px; width: 760px; height: 503px; overflow: hidden; background: #fff;
+  font: 400 14px/47px "Avenir Next", sans-serif; color: #211b18; }
+.pr { position: absolute; left: 0; top: 0; width: 760px; height: 48px; border-bottom: 1px solid #e2e1dc; background: #fff; }
+.pr span { position: absolute; top: 0; white-space: nowrap; }
+.pr .k0, .pr .k2 { color: #6f6863; }
+.panel { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; clip-path: inset(150px 20px 80px 1044px); }
+
+</style>
+<div id="root" data-composition-id="preview" data-width="1920" data-height="1080">
+
+<div class="cam" id="pv-cam"><div class="win">
+  <div class="bar"><i class="dot" style="left:18px"></i><i class="dot" style="left:38px"></i><i class="dot" style="left:58px"></i><span class="tag" data-layout-ignore>Your app</span><div class="addr" id="pv-addr" data-layout-ignore>localhost:4000/invoices</div></div>
+  <div class="view" id="pv-view"><img id="pv-base" src="assets/capture/inv-working.png" alt=""><div id="pv-rows"><div class="pr plain" id="pv-r0"><span class="k0" style="left:0px">INV-0395</span><span class="k1" style="left:157px">Tram Stop Coffee</span><span class="k2" style="left:468px">8 Dec</span><span class="k3" style="left:607px">22 Dec</span></div><div class="pr plain" id="pv-r1"><span class="k0" style="left:0px">INV-0394</span><span class="k1" style="left:157px">The Reading Room</span><span class="k2" style="left:468px">7 Dec</span><span class="k3" style="left:607px">21 Dec</span></div><div class="pr plain" id="pv-r2"><span class="k0" style="left:0px">INV-0393</span><span class="k1" style="left:157px">Harbour Bakehouse</span><span class="k2" style="left:468px">6 Dec</span><span class="k3" style="left:607px">20 Dec</span></div><div class="pr plain" id="pv-r3"><span class="k0" style="left:0px">INV-0392</span><span class="k1" style="left:157px">Little Owl Café</span><span class="k2" style="left:468px">5 Dec</span><span class="k3" style="left:607px">19 Dec</span></div><div class="pr plain" id="pv-r4"><span class="k0" style="left:0px">INV-0391</span><span class="k1" style="left:157px">Seven Hills Deli</span><span class="k2" style="left:468px">4 Dec</span><span class="k3" style="left:607px">18 Dec</span></div><div class="pr plain" id="pv-r5"><span class="k0" style="left:0px">INV-0390</span><span class="k1" style="left:157px">Kiln Street Kitchen</span><span class="k2" style="left:468px">4 Dec</span><span class="k3" style="left:607px">18 Dec</span></div><div class="pr plain" id="pv-r6"><span class="k0" style="left:0px">INV-0389</span><span class="k1" style="left:157px">North Bar Canteen</span><span class="k2" style="left:468px">3 Dec</span><span class="k3" style="left:607px">17 Dec</span></div><div class="pr plain" id="pv-r7"><span class="k0" style="left:0px">INV-0388</span><span class="k1" style="left:157px">Tram Stop Coffee</span><span class="k2" style="left:468px">2 Dec</span><span class="k3" style="left:607px">16 Dec</span></div><div class="pr plain" id="pv-r8"><span class="k0" style="left:0px">INV-0387</span><span class="k1" style="left:157px">Quayside Kiosk</span><span class="k2" style="left:468px">1 Dec</span><span class="k3" style="left:607px">15 Dec</span></div><div class="pr plain" id="pv-r9"><span class="k0" style="left:0px">INV-0386</span><span class="k1" style="left:157px">Fern &amp; Field</span><span class="k2" style="left:468px">30 Nov</span><span class="k3" style="left:607px">14 Dec</span></div><div class="pr late" id="pv-r10"><span class="k0" style="left:0px">INV-0370</span><span class="k1" style="left:157px">Moorside Books</span><span class="k2" style="left:468px">10 Nov</span><span class="k3" style="left:607px">24 Nov</span></div><div class="pr late" id="pv-r11"><span class="k0" style="left:0px">INV-0369</span><span class="k1" style="left:157px">Tram Stop Coffee</span><span class="k2" style="left:468px">9 Nov</span><span class="k3" style="left:607px">23 Nov</span></div><div class="pr late" id="pv-r12"><span class="k0" style="left:0px">INV-0363</span><span class="k1" style="left:157px">Saltaire Social</span><span class="k2" style="left:468px">3 Nov</span><span class="k3" style="left:607px">17 Nov</span></div><div class="pr late" id="pv-r13"><span class="k0" style="left:0px">INV-0360</span><span class="k1" style="left:157px">Pennine Cycle Café</span><span class="k2" style="left:468px">30 Oct</span><span class="k3" style="left:607px">13 Nov</span></div></div><img class="panel" id="pv-pw" src="assets/capture/inv-working.png" alt=""><img class="panel" id="pv-pp" src="assets/capture/inv-preview.png" alt=""><img class="panel" id="pv-pk" src="assets/capture/inv-kept.png" alt=""></div>
+</div></div>
+<div class="nc" id="pv-alice" style="--c:#ff5a36"><svg viewBox="0 0 18 26"><path d="M1 1 L1 21.5 L6.2 16.6 L9.8 24.6 L13.2 23.1 L9.7 15.3 L16.4 15.3 Z"/></svg><b>Alice</b></div>
+<div class="cap" id="pv-c1" style="left:254px"><span>She</span> <span>previews</span> <span>it</span> <span>live</span></div>
+<div class="cap" id="pv-c2" style="left:254px"><span>And</span> <span>keeps</span> <span>it</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 254, y: 186, scale: 0.98 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px, y: c.y + c.scale * (py + V) });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+const words = (tl, sel, t, gap = 0.067) =>
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: gap, ease: "power2.out" }, t);
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0, filter: "blur(8px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.16, ease: "power2.out" }, t);
+}
+const capOut = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, t);
+const out = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, t);
+function click(tl, sel, t) {
+  tl.to(sel + " svg", { scale: 0.84, transformOrigin: "3px 3px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel + " svg", { scale: 1, duration: 0.16, ease: "power2.out" }, t + 0.08);
+}
+const move = (tl, sel, p, t, d = 0.7) => tl.to(sel, { x: p.x, y: p.y, duration: d, ease: "power3.inOut" }, t);
+
+const tl = gsap.timeline({ paused: true });
+
+const C2 = cam(1240, 648, 2.3, 1150, 640);
+const W = cam(660, 480, 2.0, 900, 640);
+const K = cam(1209, 382, 2.4, 960, 620);
+const H = 48;
+gsap.set("#pv-cam", { x: C2.x, y: C2.y, scale: C2.scale });
+gsap.set(["#pv-pp", "#pv-pk"], { opacity: 0 });
+for (let i = 0; i < 10; i++) gsap.set(`#pv-r${i}`, { y: i * H });
+for (let k = 0; k < 4; k++) gsap.set(`#pv-r${10 + k}`, { y: (10 + k) * H + 60 });
+tl.to("#pv-cam", { x: W.x, y: W.y, scale: W.scale, duration: 0.55, ease: "power2.inOut" }, 0.0);
+for (let i = 0; i < 10; i++) tl.to(`#pv-r${i}`, { y: (i + 4) * H, duration: 0.6, ease: "power3.inOut" }, 0.6);
+for (let k = 0; k < 4; k++) tl.to(`#pv-r${10 + k}`, { y: k * H, duration: 0.7, ease: "expo.out" }, 0.65 + k * 0.06);
+tl.to("#pv-pp", { opacity: 1, duration: 0.15 }, 0.65);
+tl.to("#pv-rows .late span", { color: "#c62828", duration: 0.25, ease: "power2.out" }, 1.1);
+tl.set("#pv-rows .late", { fontWeight: 600 }, 1.15);
+capIn(tl, "#pv-c1", 1.15);
+capOut(tl, "#pv-c1", 2.95);
+tl.to("#pv-cam", { x: K.x, y: K.y, scale: K.scale, duration: 0.6, ease: "power2.inOut" }, 2.95);
+const kp = at(K, 1102, 440);
+gsap.set("#pv-alice", { x: kp.x + 160, y: kp.y + 140, opacity: 0 });
+tl.to("#pv-alice", { opacity: 1, duration: 0.12 }, 3.5);
+move(tl, "#pv-alice", kp, 3.55, 0.35);
+click(tl, "#pv-alice", 4.0);
+tl.to("#pv-pk", { opacity: 1, duration: 0.12 }, 4.05);
+capIn(tl, "#pv-c2", 4.1);
+tl.to("#pv-alice", { opacity: 0, duration: 0.15 }, 4.3);
+tl.to(["#pv-cam", "#pv-c2"], { opacity: 0, filter: "blur(12px)", duration: 0.2, ease: "power3.in" }, 5.6);
+
+window.__timelines["preview"] = tl;
+})();
+</script>
+</template>

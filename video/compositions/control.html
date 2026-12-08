@@ -1,0 +1,70 @@
+<template>
+<style>
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #eef0ed; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #fff;
+  box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f6f7f5; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.tag { position: absolute; left: 86px; top: 7px; height: 32px; padding: 0 14px; border-radius: 9px; background: #1b1e22; color: #fff;
+  font: 600 19px/32px Outfit, sans-serif; letter-spacing: -0.01em; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 254px; top: 66px; background: #1b1e22; color: #fff; font: 600 50px/1.12 Outfit, sans-serif;
+  letter-spacing: -0.025em; padding: 16px 30px 18px; border-radius: 18px; white-space: nowrap; opacity: 0;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35); }
+.cap span, .big span { display: inline-block; }
+.big { position: absolute; left: 192px; font: 600 112px/1.04 Outfit, sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+.serif { font-family: "Iowan Old Style", serif; font-weight: 400; letter-spacing: -0.01em; }
+.nc { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.nc svg { position: absolute; left: -3px; top: -3px; width: 40px; height: 58px; filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.25)); }
+.nc path { fill: var(--c); stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
+.nc b { position: absolute; left: 28px; top: 46px; background: var(--c); color: #fff; font: 600 30px/1 Outfit, sans-serif;
+  padding: 9px 15px 10px; border-radius: 4px 13px 13px 13px; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+
+</style>
+<div id="root" data-composition-id="control" data-width="1920" data-height="1080">
+
+<div class="cam" id="ct-cam"><div class="win">
+  <div class="bar"><i class="dot" style="left:18px"></i><i class="dot" style="left:38px"></i><i class="dot" style="left:58px"></i><span class="tag" data-layout-ignore>Your app</span><div class="addr" id="ct-addr" data-layout-ignore>localhost:4000/invoices</div></div>
+  <div class="view" id="ct-view"><img id="ct-i" src="assets/capture/reject.png" alt=""><div id="ct-cover" style="position:absolute;left:1057px;top:274.5px;width:350px;height:80.6875px;background:#fcfcfb"></div></div>
+</div></div>
+<div class="cap" id="ct-c1" style="left:254px"><span>Changes</span> <span>that</span> <span>could</span> <span>leak</span> <span>data</span> <span>get</span> <span>refused</span></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 254, y: 186, scale: 0.98 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px, y: c.y + c.scale * (py + V) });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+const words = (tl, sel, t, gap = 0.067) =>
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: gap, ease: "power2.out" }, t);
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0, filter: "blur(8px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.16, ease: "power2.out" }, t);
+}
+const capOut = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, t);
+const out = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, t);
+function click(tl, sel, t) {
+  tl.to(sel + " svg", { scale: 0.84, transformOrigin: "3px 3px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel + " svg", { scale: 1, duration: 0.16, ease: "power2.out" }, t + 0.08);
+}
+const move = (tl, sel, p, t, d = 0.7) => tl.to(sel, { x: p.x, y: p.y, duration: d, ease: "power3.inOut" }, t);
+
+const tl = gsap.timeline({ paused: true });
+
+const R = cam(1232, 315, 3.0, 1060, 640);
+gsap.set("#ct-cam", { x: F.x, y: F.y, scale: F.scale });
+capIn(tl, "#ct-c1", 0.05);
+tl.to("#ct-cam", { x: R.x, y: R.y, scale: R.scale, duration: 0.7, ease: "power2.inOut" }, 0.2);
+tl.to("#ct-cover", { opacity: 0, duration: 0.12 }, 0.95);
+
+window.__timelines["control"] = tl;
+})();
+</script>
+</template>

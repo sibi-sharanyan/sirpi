@@ -1,0 +1,84 @@
+<template>
+<style>
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #eef0ed; font-family: Outfit, sans-serif; color: #1b1e22; }
+.cam { position: absolute; left: 0; top: 0; width: 1440px; height: 856px; transform-origin: 0 0; }
+.win { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #fff;
+  box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.bar { position: absolute; left: 0; top: 0; width: 1440px; height: 46px; background: #f6f7f5; border-bottom: 1px solid #e3e4e0; }
+.dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; background: #d4d6d1; }
+.tag { position: absolute; left: 86px; top: 7px; height: 32px; padding: 0 14px; border-radius: 9px; background: #1b1e22; color: #fff;
+  font: 600 19px/32px Outfit, sans-serif; letter-spacing: -0.01em; }
+.addr { position: absolute; left: 460px; top: 9px; width: 520px; height: 28px; border-radius: 8px; background: #fff;
+  border: 1px solid #e3e4e0; font: 500 14px/26px Outfit, sans-serif; color: #5d636b; text-align: center; }
+.view { position: absolute; left: 0; top: 46px; width: 1440px; height: 810px; overflow: hidden; background: #eef0ee; }
+.view img { position: absolute; left: 0; top: 0; width: 1440px; height: 810px; }
+.cap { position: absolute; left: 254px; top: 66px; background: #1b1e22; color: #fff; font: 600 50px/1.12 Outfit, sans-serif;
+  letter-spacing: -0.025em; padding: 16px 30px 18px; border-radius: 18px; white-space: nowrap; opacity: 0;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35); }
+.cap span, .big span { display: inline-block; }
+.big { position: absolute; left: 192px; font: 600 112px/1.04 Outfit, sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
+.serif { font-family: "Iowan Old Style", serif; font-weight: 400; letter-spacing: -0.01em; }
+.nc { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.nc svg { position: absolute; left: -3px; top: -3px; width: 40px; height: 58px; filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.25)); }
+.nc path { fill: var(--c); stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
+.nc b { position: absolute; left: 28px; top: 46px; background: var(--c); color: #fff; font: 600 30px/1 Outfit, sans-serif;
+  padding: 9px 15px 10px; border-radius: 4px 13px 13px 13px; white-space: nowrap; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+
+.board { position: absolute; background: #fff; border-radius: 26px; box-shadow: 0 50px 100px -30px rgba(18, 24, 21, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.05); }
+.board h3 { position: absolute; left: 40px; top: 34px; font: 600 46px/1 Outfit, sans-serif; letter-spacing: -0.025em; }
+.board h3 em { font-style: normal; font-weight: 500; color: #8a8f96; font-size: 30px; margin-left: 14px; letter-spacing: 0; }
+.req { position: absolute; left: 30px; right: 30px; height: 96px; border-radius: 16px; background: #f6f7f5; border: 1px solid #ebece9;
+  display: flex; align-items: center; gap: 20px; padding: 0 22px; font: 500 30px/1.2 Outfit, sans-serif; }
+.req i { flex: none; width: 54px; height: 54px; border-radius: 50%; color: #fff; font: 600 20px/54px Outfit, sans-serif; font-style: normal; text-align: center; letter-spacing: 0.03em; }
+.req .rt { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.req .ok { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2c7a69; color: #fff; font: 700 26px/46px Outfit, sans-serif; text-align: center; opacity: 0; }
+.req.alice { background: #fff4f0; border-color: #ffd3c4; }
+.slot { position: absolute; left: 0; right: 0; height: 96px; }
+
+#sh-board { left: 1010px; top: 150px; width: 790px; height: 820px; }
+#sh-t { top: 360px; font-size: 104px; }
+
+</style>
+<div id="root" data-composition-id="shorter" data-width="1920" data-height="1080">
+
+<div class="big" id="sh-t"><span>Your</span> <span>backlog</span><br><span>gets</span> <span>shorter.</span></div>
+<div class="board" id="sh-board"><h3>Your backlog<em>feature requests</em></h3><div class="slot" id="sh-s0" style="top:120px"><div class="req" id="sh-r0"><i style="background:#3d7bfd">BO</i><span class="rt">Sync invoices to Xero</span><span class="ok">✓</span></div></div><div class="slot" id="sh-s1" style="top:230px"><div class="req" id="sh-r1"><i style="background:#868e96">MK</i><span class="rt">Bulk price update</span><span class="ok">✓</span></div></div><div class="slot" id="sh-s2" style="top:340px"><div class="req" id="sh-r2"><i style="background:#8b5cf6">SP</i><span class="rt">Show stock as bars</span><span class="ok">✓</span></div></div><div class="slot" id="sh-s3" style="top:450px"><div class="req" id="sh-r3"><i style="background:#e64980">JL</i><span class="rt">Blur contacts when sharing</span><span class="ok">✓</span></div></div><div class="slot" id="sh-s4" style="top:560px"><div class="req" id="sh-r4"><i style="background:#f59f00">RM</i><span class="rt">Export orders to CSV</span><span class="ok">✓</span></div></div><div class="slot" id="sh-s5" style="top:670px"><div class="req alice" id="sh-r5"><i style="background:#ff5a36">AM</i><span class="rt">Overdue invoices at the top</span><span class="ok">✓</span></div></div></div>
+
+</div>
+<script>
+(() => {
+
+const V = 46;
+const F = { x: 254, y: 186, scale: 0.98 };
+const cam = (cx, cy, s, fx, fy) => ({ x: fx - s * cx, y: fy - s * (cy + V), scale: s });
+const at = (c, px, py) => ({ x: c.x + c.scale * px, y: c.y + c.scale * (py + V) });
+const toCss = (c, fx, fy) => ({ x: (fx - c.x) / c.scale, y: (fy - c.y) / c.scale - V });
+const words = (tl, sel, t, gap = 0.067) =>
+  tl.fromTo(sel + " span", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: gap, ease: "power2.out" }, t);
+function capIn(tl, sel, t) {
+  tl.fromTo(sel, { opacity: 0, filter: "blur(8px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.16, ease: "power2.out" }, t);
+}
+const capOut = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, t);
+const out = (tl, sel, t) => tl.to(sel, { opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power3.in" }, t);
+function click(tl, sel, t) {
+  tl.to(sel + " svg", { scale: 0.84, transformOrigin: "3px 3px", duration: 0.08, ease: "power2.out" }, t);
+  tl.to(sel + " svg", { scale: 1, duration: 0.16, ease: "power2.out" }, t + 0.08);
+}
+const move = (tl, sel, p, t, d = 0.7) => tl.to(sel, { x: p.x, y: p.y, duration: d, ease: "power3.inOut" }, t);
+
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo("#sh-board", { opacity: 0.5, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "expo.out" }, 0.0);
+tl.fromTo("#sh-t", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, 0.05);
+[2, 3, 4, 5].forEach((i, n) => {
+  const t = 0.4 + n * 0.15;
+  tl.to(`#sh-r${i} .ok`, { opacity: 1, duration: 0.12 }, t);
+  tl.to(`#sh-r${i} .rt`, { color: "#9aa0a7", textDecoration: "line-through", duration: 0.12 }, t);
+  tl.to(`#sh-s${i}`, { x: 140, opacity: 0, duration: 0.4, ease: "power3.in" }, t + 0.4);
+});
+
+window.__timelines["shorter"] = tl;
+})();
+</script>
+</template>

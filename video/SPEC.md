@@ -1,29 +1,20 @@
-GOAL:    a stranger understands in one viewing that sirpi lets each user of an app point, ask, and keep their own changes, and that developers add it with one script tag.
-OUTPUT:  HyperFrames, 1920 x 1080, 30 fps
-TIME:    61.5 s x 30 = 1845 frames; no music bed (no source available), effects only
-LOOK:    ground: stone #e8ebe8, flat, 0% grain. Product: real Halden screenshots (2x captures, 1440x810 css) in a light browser frame
-         (#f4f5f3 bar 46 css px, 3 dots #d4d6d1, address pill #ffffff with "localhost:4000/<path>"), radius 14 css px,
-         shadow 0 40px 90px -24px rgba(18,24,21,.32) plus 1px rgba(0,0,0,.06) ring.
-         Ink #1b1e22, muted #5d636b, accent verdigris #2c7a69 only on: the reveal field, the payoff highlight ring, the end card.
-         Display: Outfit 600, 44 px in the caption box (dark #1b1e22 box, radius 14, 16x26 padding), 72 px for full-frame titles, tracking -0.02em.
-         Wordmark: Iowan Old Style 400 (local), white. Code: IBM Plex Mono 500 34 px. Rebuilt table: Avenir Next (local), Halden's own CSS x1.75.
-OBJECTS: the Halden app (real screenshots); the sirpi bubble and panel (real); a message thread card (white, radius 28) with Alice's
-         avatar (AM on #3a2e28) and the Halden bean; a cursor (macOS-style arrow, 58 px tall, white with 2 px ink outline).
-MOTION:  enter expo.out 0.5-0.6 s; camera power2.inOut 0.7-0.8 s; exits power3.in 0.25-0.3 s; colour flood power2.inOut 0.45 s;
-         titles: per-word blur 6px->0 in 0.13 s, 0.067 s apart (caption box), grey->ink per word (s1), slot roll (weeks), per-letter (wordmark);
-         cursor travel power3.inOut 0.6-0.9 s, click = scale 0.86 for 0.08 s; landed titles hold dead still.
-SHOTS:   s1 0-5      hook: Halden invoices page scrolls a long list; 4 overdue rows at the bottom get red rings. Caption: "Alice checks overdue invoices every Monday" -> "They're always at the bottom".
-         s2 5-10     whip to a message thread: Alice asks, Halden replies "added to the roadmap"; status "Backlog", waiting rolls 1 -> 6 weeks. Caption: "Six weeks later, it's still waiting".
-         s3 10-13    colour flood verdigris: "With sirpi, she changes it herself." Then the field collapses into the chat bubble on the real app.
-         s4 13-24    proof, one continuous take on the real app: click bubble, Point at it, pick the table, push in on the composer, the prompt types, send, "Working".
-         s5 24-28    payoff: rebuilt invoices card at 1.75x; the 4 overdue rows rise from below to the top and turn red. Caption "Preview it".
-         s6 28-32.5  pull back to the real app with the preview card; cursor clicks Keep; "Kept" lands. Caption "Keep it".
-         s7 32.5-39  reload, still there; split into Alice and Bob: only Alice's rows are red. Caption "Only Alice sees her change".
-         s8 39-49.5  three more wishes, each split open along a line of drill holes: stock bars, privacy blur, export all orders (+ the real CSV).
-         s9 49.5-55  graphite: "For developers, it's one script tag." The real embed snippet; "Self-hosted. Open source. Your model."
-         s10 55-61.5 verdigris: the mark assembles and splits, wordmark wipes in, "Let your users shape your app.", "Try it: bun run demo".
-BANNED:  dark void with floating small UI; glow, particles, gradients; glass cards; cream paper with serif and mono labels; everything centred;
-         fade-and-slide-up on every element; titles that drift after landing; three cards in a row; the logo docked in a corner;
-         product UI tilted in 3D; a title over a dimmed screenshot; invented product screens; claiming speed numbers.
-QA:      t=1 (thumbnail has the app and a caption), 4.5 (rings on 4 overdue rows), 8 (thread + backlog), 11 (reveal title), 15.5 (picker brackets),
-         19.5 (prompt half typed, readable), 26.5 (red rows at top), 30.5 (Kept), 37 (Alice vs Bob), 42/45.5/49 (each wish after), 53 (code), 60 (end card).
+GOAL:    a stranger understands in one viewing: you (an app builder) add sirpi with one script tag, and then each of your users
+         (Alice) points at part of your app, says what she wants, and keeps her own change; nobody else is affected; your backlog shrinks.
+OUTPUT:  HyperFrames, 1920 x 1080, 30 fps, ~80 s, effects only (no music source available)
+ROLES:   "You" = the app's team (big type in second person, "Your app" tag in every browser frame, "Your backlog");
+         "Your app" = Halden (real screenshots); "Your users" = named multiplayer cursors (Alice orange, Bob blue, Sam violet, Jo pink, Ravi amber).
+LOOK:    stone ground #eef0ed; ink #1b1e22; accent verdigris #2c7a69 only on: the word "sirpi", the new code lines, the install ring, the mark.
+         Big type Outfit 600 104-136 px, tracking -0.035em; step captions Outfit 600 50 px in an ink chip (radius 18).
+         Light end card #f6f7f5 with the two-tone mark (ink + verdigris) and an ink serif wordmark.
+SHOTS:   app 0-2.4 "This is your app." | users 2.4-5.0 Alice's cursor; "Alice is one of your users" | hunt 5.0-8.4 "Alice can't spot overdue invoices" |
+         backlog 8.4-11.8 her request flies into "Your backlog"; "Every user wants something different" |
+         whatif 11.8-14.5 "What if she changed it herself?" / "With [mark] sirpi, she can." |
+         install 14.5-19.5 editor gains the sirpi script line; app rises in; push-in with the new button centred, ring; "Every user gets this button" |
+         ask 19.5-25.7 Alice clicks that button, points at the table, types, sends |
+         preview 25.7-31.5 2x push on the real table: rows jump to the top in red, panel shows Previewing; zoom; Keep; Kept |
+         only 31.5-34.5 "Alice's Halden" then "Bob's Halden" slides in | wishes 34.5-42.4 Sam, Jo, Ravi: diagonal wipe before -> after, "Only Sam sees this" |
+         shorter 42.4-45.4 backlog cards tick off (2 non-sirpi requests remain) | control 45.4-48.6 the real refusal pops in; "Changes that could leak data get refused" |
+         end 48.6-52.0 mark, wordmark, "Let your users shape your app.", CTA (editable), "Open source and self-hosted".
+CAPTIONS: one fixed spot above the browser frame (254, 66), except the install chip that points at the new button.
+BANNED:  teal or coloured full-frame fields; dark void with floating UI; glow; gradients; glass; three cards in a row; docked logo;
+         tilted UI; invented product screens; speed claims; text that drifts after landing; ghosted double images in transitions.
