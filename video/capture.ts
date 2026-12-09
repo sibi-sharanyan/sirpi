@@ -105,7 +105,7 @@ await shot(b.page, "inv-bob");
 const wishes = [
   { user: "sam", name: "stock", path: "/inventory", table: "table.inventory", prompt: "Show roasted stock as a bar, and flag anything under 20 kg" },
   { user: "jo", name: "blur", path: "/customers", table: "table.customers", prompt: "Add a toggle that blurs emails and phone numbers while I'm screen-sharing" },
-  { user: "ravi", name: "export", path: "/", table: "table.orders", prompt: "Add a button that exports all orders to CSV, not just the 5 shown here" },
+  { user: "ryan", name: "export", path: "/", table: "table.orders", prompt: "Add a button that exports all orders to CSV, not just the 5 shown here" },
 ];
 for (const w of MODE === "all" || MODE === "wishes" ? wishes : []) {
   const a = await session(w.user);

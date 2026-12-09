@@ -4,7 +4,7 @@ import { activity, cancelOrder, COFFEES, customers, invoices, markInvoicePaid, O
 
 const SIRPI_URL = process.env.SIRPI_URL ?? "http://localhost:3000";
 const SECRET = process.env.SIRPI_SECRET ?? "dev-secret";
-const NAMES: Record<string, string> = { alice: "Alice Moreau", bob: "Bob Okafor", sam: "Sam Patel", jo: "Jo Lindqvist", ravi: "Ravi Menon" };
+const NAMES: Record<string, string> = { alice: "Alice Moreau", bob: "Bob Okafor", sam: "Sam Patel", jo: "Jo Lindqvist", ryan: "Ryan Cole" };
 
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#251d19"/><g transform="rotate(28 16 16)"><ellipse cx="16" cy="16" rx="7" ry="10" fill="#b5322a"/><path d="M15 7c3 4-1 14 1 18" stroke="#251d19" stroke-width="2" fill="none" stroke-linecap="round"/></g></svg>`;
 

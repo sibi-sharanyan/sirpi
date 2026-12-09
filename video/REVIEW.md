@@ -4,7 +4,7 @@
 - **Storyline:** "Your app, her way". The film is told to the app builder in the second person: "This is your app", "Alice is one of your users", "Your backlog", "You add one script tag". Two other storylines are in `STORYLINES.md`: "Two people, one app" and "Split the stone".
 - **Roles on screen:**
   - A "Your app" tag sits in every browser frame.
-  - Users are named multiplayer cursors: Alice orange, Bob blue, Sam violet, Jo pink, Ravi amber.
+  - Users are named multiplayer cursors: Alice orange, Bob blue, Sam violet, Jo pink, Ryan amber.
   - The backlog opens as the problem and closes as the payoff, with only the requests sirpi can't do left on it.
 - **Look:**
   - The ground is stone `#eef0ed`, with Outfit 600 display type and ink caption chips in one fixed spot above the browser frame.

@@ -9,7 +9,7 @@ csv_lines = cap["texts"]["csv"].strip().split("\n")
 C = "assets/capture/"
 GROUND = "#eef0ed"
 USERS = {"alice": ("Alice", "AM", "#ff5a36"), "bob": ("Bob", "BO", "#3d7bfd"), "sam": ("Sam", "SP", "#8b5cf6"),
-         "jo": ("Jo", "JL", "#e64980"), "ravi": ("Ravi", "RM", "#f59f00"), "mia": ("Mia", "MK", "#868e96")}
+         "jo": ("Jo", "JL", "#e64980"), "ryan": ("Ryan", "RC", "#f59f00"), "mia": ("Mia", "MK", "#868e96")}
 
 def center(name):
     b = BOX[name]
@@ -170,7 +170,7 @@ move(tl, "#hunt-alice", at(F, 905, 270), 1.75, 0.6);
 
 # ---------- 4. She asks your team; every user wants something different ----------
 REQS = [("bob", "Sync invoices to Xero"), ("mia", "Bulk price update"), ("sam", "Show stock as bars"),
-        ("jo", "Blur contacts when sharing"), ("ravi", "Export orders to CSV")]
+        ("jo", "Blur contacts when sharing"), ("ryan", "Export orders to CSV")]
 def req(id, user, text, extra=""):
     name, ini, color = USERS[user]
     return (f'<div class="req{extra}" id="{id}"><i style="background:{color}">{ini}</i><span class="rt">{html.escape(text)}</span>'
@@ -429,7 +429,7 @@ capIn(tl, "#on-c2", 0.9);
 # ---------- 11. Every user, their own change ----------
 WISHES = [("sam", "stock", "localhost:4000/inventory", "Show stock as bars.", (836, 560, 1.6, 960, 650), (1010, 420), 2.5),
           ("jo", "blur", "localhost:4000/customers", "Blur contacts when sharing.", (836, 420, 1.6, 960, 640), (318, 154), 2.5),
-          ("ravi", "export", "localhost:4000/", "Export orders to CSV.", (662, 640, 2.3, 960, 640), center("exportBtn"), 3.1)]
+          ("ryan", "export", "localhost:4000/", "Export orders to CSV.", (662, 640, 2.3, 960, 640), center("exportBtn"), 3.1)]
 view = ""
 for k, (u, n, *_r) in enumerate(WISHES):
     view += (f'<div class="wish" id="wi{k}"><img src="{C}{n}-before.png" alt=""><img class="after" id="wf{k}" src="{C}{n}-after.png" alt=""></div>')
