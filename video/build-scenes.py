@@ -392,7 +392,7 @@ tl.to("#pv-alice", {{ opacity: 0, duration: 0.15 }}, 4.3);
 tl.to(["#pv-cam", "#pv-c2"], {{ opacity: 0, filter: "blur(12px)", duration: 0.2, ease: "power3.in" }}, 5.6);
 """, fonts=True))
 
-# ---------- 10. Only Alice sees it; Bob sees the app you shipped ----------
+# ---------- 10. Only Alice sees it; nothing changes for Bob ----------
 def crop(id, image, user):
     name, ini, color = USERS[user]
     return (f'<div class="who" id="{id}-w"><i style="background:{color}">{ini}</i>{name}\'s Halden</div>'
@@ -408,7 +408,7 @@ add("only", 3.0, [(0.0, "whoosh-short"), (0.85, "whoosh-short")], scene("only", 
 {crop("on-b", "inv-bob", "bob")}
 {ncur("on-alice", "alice")}{ncur("on-bob", "bob")}
 {capdiv("on-c1", "Only Alice sees it")}
-{capdiv("on-c2", "Bob sees the app you shipped")}
+{capdiv("on-c2", "Nothing changes for Bob")}
 """, """
 gsap.set(["#on-a", "#on-a-w"], { x: 520 }); gsap.set("#on-a-w", { x: 530 });
 gsap.set(["#on-b", "#on-b-w"], { x: 2000, opacity: 0 });
