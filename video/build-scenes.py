@@ -515,56 +515,11 @@ tl.fromTo("#sh-t", {{ opacity: 0, filter: "blur(10px)" }}, {{ opacity: 1, filter
 }});
 """))
 
-# ---------- 12b. It calls your existing API: Bob's Mark shipped button, on the real app ----------
-WRITES_LINE = center("apiWrites")
-SHIP_BTN = center("apiBtn")
-CONFIRM = center("confirmCard")
-ALLOW = center("allowBtn")
-pd = BOX["apiPillDone"]
-ship_ring = (f'<div id="ap-ring" style="position:absolute;left:{pd["x"] - 7}px;top:{pd["y"] - 7}px;width:{pd["width"] + 14}px;'
-             f'height:{pd["height"] + 14}px;border:3px solid #2c7a69;border-radius:999px;opacity:0"></div>')
-bob_color = USERS["bob"][2]
-add("api", 6.2, [(0.0, "whoosh-short"), (2.45, "click"), (3.9, "click"), (4.65, "pop")], scene("api", "", f"""
-{window("ap", "localhost:4000/orders", "".join(img(f"ap-{n}", f"api-{n}") for n in ("preview", "buttons", "confirm", "done")) + ship_ring)}
-{ncur("ap-bob", "bob")}
-<div class="cap" id="ap-c1" style="left:{WIN_CAP_X}px"><span style="color:{bob_color}">Bob:</span> {spans("“Add a Mark shipped button”")}</div>
-{capdiv("ap-c2", "It calls your existing API, with Bob's OK", WIN_CAP)}
-""", f"""
-const P = cam({WRITES_LINE[0]}, {WRITES_LINE[1]}, 2.2, 1000, 600);  // the preview: "Can change data"
-const R = cam(800, {SHIP_BTN[1]}, 1.55, 960, 520);                 // whole order rows: id, café, status, new button
-const Q = cam({CONFIRM[0]}, {CONFIRM[1]}, 2.0, 1150, 600);          // sirpi asks first
-gsap.set("#ap-cam", {{ x: F.x, y: F.y + 900, scale: F.scale }});
-gsap.set(["#ap-buttons", "#ap-confirm", "#ap-done"], {{ opacity: 0 }});
-gsap.set("#ap-bob", {{ x: 2000, y: 1200, opacity: 1 }});
-tl.to("#ap-cam", {{ y: F.y, duration: 0.55, ease: "expo.out" }}, 0.0);
-capIn(tl, "#ap-c1", 0.15);
-tl.to("#ap-cam", {{ x: P.x, y: P.y, scale: P.scale, duration: 0.7, ease: "power2.inOut" }}, 0.55);
-tl.to("#ap-buttons", {{ opacity: 1, duration: 0.15 }}, 1.6);
-tl.to("#ap-cam", {{ x: R.x, y: R.y, scale: R.scale, duration: 0.6, ease: "power2.inOut" }}, 1.55);
-move(tl, "#ap-bob", at(R, {SHIP_BTN[0]}, {SHIP_BTN[1]}), 1.75, 0.6);
-click(tl, "#ap-bob", 2.45);
-tl.set("#ap-confirm", {{ opacity: 1 }}, 2.5);
-tl.to("#ap-bob", {{ opacity: 0, duration: 0.12 }}, 2.55);
-capOut(tl, "#ap-c1", 2.5);
-tl.to("#ap-cam", {{ x: Q.x, y: Q.y, scale: Q.scale, duration: 0.6, ease: "power2.inOut" }}, 2.55);
-capIn(tl, "#ap-c2", 2.7);
-const a = at(Q, {ALLOW[0]}, {ALLOW[1]});
-tl.set("#ap-bob", {{ x: a.x + 170, y: a.y + 120 }}, 3.2);
-tl.to("#ap-bob", {{ opacity: 1, duration: 0.12 }}, 3.25);
-move(tl, "#ap-bob", a, 3.3, 0.45);
-click(tl, "#ap-bob", 3.9);
-tl.set("#ap-done", {{ opacity: 1 }}, 3.95);
-tl.to("#ap-bob", {{ opacity: 0, duration: 0.12 }}, 4.0);
-tl.to("#ap-cam", {{ x: R.x, y: R.y, scale: R.scale, duration: 0.6, ease: "power2.inOut" }}, 4.0);
-tl.fromTo("#ap-ring", {{ opacity: 0, scale: 1.4 }}, {{ opacity: 1, scale: 1, transformOrigin: "50% 50%", duration: 0.35, ease: "expo.out", immediateRender: false }}, 4.65);
-tl.to(["#ap-cam", "#ap-c2"], {{ opacity: 0, filter: "blur(12px)", duration: 0.2, ease: "power3.in" }}, 5.95);
-"""))
-
 # ---------- 13. Unsafe changes get refused: the real refusal, inside the app ----------
 RJ = center("rejectMsg")
 add("control", 3.2, [(0.0, "click-soft"), (0.95, "pop")], scene("control", "", f"""
 {window("ct", "localhost:4000/invoices", img("ct-i", "reject") + f'<div id="ct-cover" style="position:absolute;left:{BOX["rejectMsg"]["x"] - 2}px;top:{BOX["rejectMsg"]["y"] - 2}px;width:{BOX["rejectMsg"]["width"] + 4}px;height:{BOX["rejectMsg"]["height"] + 4}px;background:#fcfcfb"></div>')}
-{capdiv("ct-c1", "Changes that could leak data get refused", WIN_CAP)}
+{capdiv("ct-c1", "Anything unsafe or not allowed gets refused", WIN_CAP)}
 """, f"""
 const R = cam({RJ[0]}, {RJ[1]}, 3.0, 1060, 640);
 gsap.set("#ct-cam", {{ x: F.x, y: F.y, scale: F.scale }});
