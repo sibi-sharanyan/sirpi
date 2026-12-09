@@ -2,6 +2,9 @@
 
 # sirpi
 
+> [!IMPORTANT]
+> Proof of concept. Use it to explore the idea, not in production.
+
 Let each user of your web app change it for themselves. They point at part of the page, say what they want, and keep the result. Nobody else sees it.
 
 Website: [sirpi.sibibuilds.com](https://sirpi.sibibuilds.com)
