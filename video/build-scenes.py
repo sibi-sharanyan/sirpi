@@ -214,22 +214,22 @@ capOut(tl, "#bl-c1", 1.3);
 capIn(tl, "#bl-c2", 1.4);
 """))
 
-# ---------- 5. What if she changed it herself? With sirpi, she can ----------
+# ---------- 5. What if she built the feature herself? With sirpi, she can ----------
 L_ = "M7.5 3.5H13.6L12.846 7.427A1.6 1.6 0 0 0 12.254 10.573L11.746 13.427A1.6 1.6 0 0 0 11.154 16.573L10.4 20.5H7.5A4 4 0 0 1 3.5 16.5V7.5A4 4 0 0 1 7.5 3.5Z"
 R_ = "M13.6 3.5H16.5A4 4 0 0 1 20.5 7.5V16.5A4 4 0 0 1 16.5 20.5H10.4L11.154 16.573A1.6 1.6 0 0 0 11.746 13.427L12.254 10.573A1.6 1.6 0 0 0 12.846 7.427Z"
 MARK = f'<svg class="mark" viewBox="0 0 24 24"><path d="{L_}" fill="#1b1e22"/><path class="mr" d="{R_}" fill="#2c7a69"/></svg>'
-add("whatif", 2.7, [(0.0, "click-soft"), (1.4, "pop")], scene("whatif", """
+add("whatif", 2.95, [(0.0, "click-soft"), (1.65, "pop")], scene("whatif", """
 #wi-a { top: 340px; } #wi-b { top: 470px; } #wi-c { top: 400px; font-size: 136px; }
 #wi-c .serif { color: #2c7a69; font-size: 158px; }
 #wi-c .mark { width: 132px; height: 132px; vertical-align: -14px; margin: 0 6px 0 4px; }
 """, f"""
-<div class="big" id="wi-a">{spans("What if she changed")}</div>
-<div class="big" id="wi-b">{spans("it herself?")}</div>
+<div class="big" id="wi-a">{spans("What if she built")}</div>
+<div class="big" id="wi-b">{spans("the feature herself?")}</div>
 <div class="big" id="wi-c"><span>With</span> <span>{MARK}</span><span class="serif">sirpi,</span> <span>she</span> <span>can.</span></div>
 """, """
 tl.fromTo(["#wi-a", "#wi-b"], { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out" }, 0.0);
-tl.set(["#wi-a", "#wi-b"], { opacity: 0 }, 1.4);
-tl.fromTo("#wi-c", { opacity: 0, filter: "blur(10px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.2, ease: "power2.out" }, 1.4);
+tl.set(["#wi-a", "#wi-b"], { opacity: 0 }, 1.65);
+tl.fromTo("#wi-c", { opacity: 0, filter: "blur(10px)", scale: 0.97 }, { opacity: 1, filter: "blur(0px)", scale: 1, transformOrigin: "0% 50%", duration: 0.2, ease: "power2.out" }, 1.65);
 """, fonts=True))
 
 # ---------- 6. You add one script tag; every user gets this button ----------

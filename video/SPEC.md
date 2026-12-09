@@ -8,7 +8,7 @@ LOOK:    stone ground #eef0ed; ink #1b1e22; accent verdigris #2c7a69 only on: th
          Light end card #f6f7f5 with the two-tone mark (ink + verdigris) and an ink serif wordmark.
 SHOTS:   app 0-2.4 "This is your app." | users 2.4-5.0 Alice's cursor; "Alice is one of your users" | hunt 5.0-8.4 "Alice can't spot overdue invoices" |
          backlog 8.4-11.8 her request flies into "Your backlog"; "Every user wants something different" |
-         whatif 11.8-14.5 "What if she changed it herself?" / "With [mark] sirpi, she can." |
+         whatif 11.8-14.5 "What if she built the feature herself?" / "With [mark] sirpi, she can." |
          install 14.5-19.5 editor gains the sirpi script line; app rises in; push-in with the new button centred, ring; "Every user gets this button" |
          ask 19.5-25.7 Alice clicks that button, points at the table, types, sends |
          preview 25.7-31.5 2x push on the real table: rows jump to the top in red, panel shows Previewing; zoom; Keep; Kept |

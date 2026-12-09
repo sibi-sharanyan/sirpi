@@ -1,4 +1,4 @@
-# Review: sirpi demo film (v2, 58 s)
+# Review: sirpi demo film (v2, 58.5 s)
 
 ## Creative calls
 - **Storyline:** "Your app, her way". The film is told to the app builder in the second person: "This is your app", "Alice is one of your users", "Your backlog", "You add one script tag". Two other storylines are in `STORYLINES.md`: "Two people, one app" and "Split the stone".
@@ -25,13 +25,13 @@ Each round was a render followed by snapshot sheets and an independent reviewer 
 | v2 r3 (55 s) | C | 6 | 5 | 6 | 2× payoff push; "Alice's / Bob's Halden"; diagonal wipes; the refusal pops in; editor/app crossfade removed |
 | v2 r4 (53 s) | C (same) | **8** | **7** | **7** | Button centred; caption off the totals; crop and cursor cleanups |
 
-Reviewer C's previous P0s were confirmed fixed in r4. A final polish pass (52 s) applied C's remaining P1s and some P2s and was checked by snapshot only. The API beat (58 s) and the backlog alignment fix came later and were also checked by snapshot only; the scores above are for the 53 s cut.
+Reviewer C's previous P0s were confirmed fixed in r4. A final polish pass (52 s) applied C's remaining P1s and some P2s and was checked by snapshot only. The API beat, the "What if she built the feature herself?" line and the backlog alignment fix came later and were also checked by snapshot only; the scores above are for the 53 s cut.
 
 ## Measured
 - `npx hyperframes check`: ok, with no errors and no warnings beyond the expected `font_face_local_only` and `duplicate_media_discovery_risk`.
 - Seam strips at every cut, plus phone-width sheets.
-- Render: 1920×1080, 30 fps, H.264 + AAC, 58.2 s.
-- Loudness: −16.2 LUFS integrated, −2.4 dB true peak, no clipping. That was measured, not listened to.
+- Render: 1920×1080, 30 fps, H.264 + AAC, 58.45 s.
+- Loudness: −16.4 LUFS integrated, −2.4 dB true peak, no clipping. That was measured, not listened to.
 
 ## Known limits
 - **No music bed.** HeyGen isn't signed in and there is no local music model; the film has effects only. To add music, run `heygen auth login --oauth`, then `npx hyperframes media-use resolve --type bgm --intent "calm modern pulse, 100 bpm" --project video` and add it as an `<audio>` in `index.html`.
