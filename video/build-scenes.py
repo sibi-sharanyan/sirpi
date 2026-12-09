@@ -190,7 +190,7 @@ BACKLOG_CSS = """
 BOARD_XY = (1010, 150)
 add("backlog", 3.4, [(0.0, "click-soft"), (0.25, "whoosh"), (1.0, "pop")], scene("backlog", BACKLOG_CSS + f"""
 #bl-board {{ left: {BOARD_XY[0]}px; top: {BOARD_XY[1]}px; width: 790px; height: 820px; }}
-#bl-new {{ position: absolute; left: 0; top: 0; width: 730px; }}
+#bl-new {{ position: absolute; left: 0; top: 0; width: 790px; }}
 .ring {{ position: absolute; left: 277px; width: 1118px; height: 56px; border: 3px solid #e03131; border-radius: 10px; }}
 """, f"""
 {window("bl", "localhost:4000/invoices", f'<div id="bl-scroll" style="position:absolute;left:0;top:-1250px;width:1440px;height:2170px"><img src="{C}inv-full-nb.png" alt="" style="height:2170px">{rings}</div>')}
@@ -207,7 +207,7 @@ gsap.set("#bl-cam", { x: L.x, y: L.y, scale: L.scale });
 gsap.set("#bl-alice", at(L, 905, 270));
 gsap.set("#bl-new", { x: 0, y: 0, opacity: 0 });
 capIn(tl, "#bl-c1", 0.0);
-const from = at(L, 905, 270), to = { x: 1010 + 30, y: 150 + 120 + 5 * 110 };
+const from = at(L, 905, 270), to = { x: 1010, y: 150 + 120 + 5 * 110 }; // A board slot's box, so the card lines up.
 tl.set("#bl-new", { x: from.x - 40, y: from.y - 30, scale: 0.75, opacity: 1, transformOrigin: "0% 0%" }, 0.22);
 tl.to("#bl-new", { x: to.x, y: to.y, scale: 1, duration: 0.75, ease: "power3.inOut" }, 0.25);
 capOut(tl, "#bl-c1", 1.3);

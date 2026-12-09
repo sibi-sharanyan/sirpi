@@ -6,7 +6,7 @@ import { respond, startMockLLM } from "./mock-llm";
 const HOST = "http://localhost:4000";
 const mock = startMockLLM(0);
 const llm = { baseUrl: `${mock.url}v1`, model: "mock" };
-const opts = { jsOn: true, check: (m: { css: string; js: string }) => checkMod(m, { jsOn: true, hostOrigin: HOST }) };
+const opts = { jsOn: true, check: (m: { css: string; js: string }) => checkMod(m, { jsOn: true, hostOrigin: HOST })?.detail ?? null };
 afterAll(() => mock.stop());
 
 /** A one-off LLM server that replays scripted tool calls and records what it was sent. */
@@ -90,7 +90,7 @@ describe("agent retry and parsing", () => {
   });
 
   test("JS is refused when JS mods are off", async () => {
-    const off = { jsOn: false, check: (m: { css: string; js: string }) => checkMod(m, { jsOn: false, hostOrigin: HOST }) };
+    const off = { jsOn: false, check: (m: { css: string; js: string }) => checkMod(m, { jsOn: false, hostOrigin: HOST })?.detail ?? null };
     const r = await runAgent(llm, { prompt: "export this table to csv", selector: "table" }, off);
     expect(r).toEqual({ kind: "error", message: expect.stringContaining("only allows style") });
   });

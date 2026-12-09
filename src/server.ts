@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { z } from "zod";
 import { runAgent, type AgentInput } from "./agent";
-import { checkMod, compileMods, verifyUser } from "./checks";
+import { checkMod, compileMods, refusal, verifyUser, type Problem } from "./checks";
 import { loadApi, modWrites } from "./openapi";
 // Built by `bun run build:client`; embedded into the binary by `bun build --compile`.
 import runtimeJs from "../dist/sirpi.js" with { type: "text" };
@@ -128,8 +128,11 @@ const server = Bun.serve({
         const { id } = z.object({ id: z.string() }).parse(await req.json());
         const p = previews.get(id);
         if (!p || p.user !== user) return json({ error: "That preview expired. Ask again." }, 404);
-        const error = checkMod(p, opts); // Re-check: config may have changed since the preview.
-        if (error) return json({ error }, 422);
+        const problem = checkMod(p, opts); // Re-check: config may have changed since the preview.
+        if (problem) {
+          console.warn(`sirpi refused a change for ${user}: ${problem.detail}`);
+          return json({ error: refusal(problem) }, 422);
+        }
         const replaces = p.replaces;
         db.transaction(() => {
           if (replaces) deleteMod.run(replaces, user);
@@ -183,12 +186,18 @@ const server = Bun.serve({
           input.mods = mods.filter((x) => x.id !== m.id);
         }
         let result;
+        let problem = null as Problem | null; // The last check failure, to word the refusal for the user.
         try {
-          result = await runAgent(LLM, input, { jsOn: JS_ON, check: (m) => checkMod(m, opts), endpoints: API?.prompt });
+          result = await runAgent(LLM, input, { jsOn: JS_ON, check: (m) => (problem = checkMod(m, opts))?.detail ?? null, endpoints: API?.prompt });
         } catch (e) {
-          return json({ error: (e as Error).message }, 502);
+          console.warn(`sirpi's model request failed: ${(e as Error).message}`);
+          return json({ error: "sirpi couldn't reach its model. Try again in a moment." }, 502);
         }
-        if (result.kind === "error") return json({ error: result.message }, 422);
+        // The user gets a plain reason; the rule that fired only goes to the log.
+        if (result.kind === "error") {
+          console.warn(`sirpi refused a change for ${user}: ${result.message}`);
+          return json({ error: refusal(problem?.detail === result.message ? problem : null) }, 422);
+        }
         if (result.kind === "reply") return json({ reply: result.text });
         const now = Date.now();
         for (const map of [previews, offers]) for (const [k, p] of map) if (now - p.at > PREVIEW_TTL) map.delete(k);

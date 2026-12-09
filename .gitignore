@@ -9,3 +9,4 @@ playwright-report/
 .env.*
 video/renders/
 video/.hyperframes/
+video/.thumbnails/

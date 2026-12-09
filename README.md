@@ -92,6 +92,7 @@ sqlite3 sirpi.db "SELECT datetime(created_at / 1000, 'unixepoch'), user_id, titl
 
 - Every request is tied to a user by the HMAC. Users only see and change their own mods.
 - CSS and JS mods pass a reject list (no outside URLs, `eval`, cookies, storage, raw network APIs, forms). JS is **off** by default; `SIRPI_JS=off` also stops stored JS mods from loading.
+- A refused change gets a plain reason ("It would load or send something outside this app"), never the rule that fired, so refusals don't teach anyone how to get around them. The rule goes to the server log.
 - Without `SIRPI_OPENAPI`, JS mods can only read from your app (`sirpi.fetch` is GET-only). With it, they can call only the writes you list, and only on a click.
 - **JS mods run in your page with the user's session.** The reject list and write rules are guardrails, not a sandbox, and prompt injection from page text is a real risk. Your server's own permissions are the boundary: a mod can't do anything the user couldn't. Only list writes a user may make themselves. Set a CSP `connect-src` limited to your origin and sirpi's; that is what keeps data in the page.
 - `/chat` has no rate limit and each call costs tokens. Put it behind your own.

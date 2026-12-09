@@ -101,10 +101,10 @@ describe("server", () => {
     expect(mods[0]).toMatchObject({ id: fix.preview.id, status: "ok" });
   });
 
-  test("rejected mods come back as a clear 422", async () => {
+  test("rejected mods come back as a 422 with a plain reason, not the rule", async () => {
     const res = await post(on, "/chat", "alice", { prompt: "add a background image", selector: ".x" });
     expect(res.status).toBe(422);
-    expect((await res.json()).error).toContain("url(");
+    expect((await res.json()).error).toBe("It would load or send something outside this app.");
   });
 
   test("with SIRPI_JS off, JS mods are refused but CSS works", async () => {
@@ -143,7 +143,7 @@ describe("server", () => {
   test("a mod calling an endpoint that isn't allowed is refused", async () => {
     const res = await post(on, "/chat", "erin", { prompt: "add a button that marks invoices paid" });
     expect(res.status).toBe(422);
-    expect((await res.json()).error).toBe(`"POST /api/invoices/{id}/paid" isn't one of the app's endpoints that customizations may call.`);
+    expect((await res.json()).error).toBe("It would change the app's data in a way the app doesn't allow.");
   });
 
   test("a typo in SIRPI_WRITES stops the server at startup", async () => {
