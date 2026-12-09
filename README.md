@@ -4,6 +4,8 @@
 
 Let each user of your web app change it for themselves. They point at part of the page, say what they want, and keep the result. Nobody else sees it.
 
+Website: [sirpi.sibibuilds.com](https://sirpi.sibibuilds.com)
+
 https://github.com/user-attachments/assets/86ae1d3a-3fe0-43b9-823e-884ea8533ec9
 
 You add one script tag. An LLM turns each request into a small CSS or JS change, and the user previews it before keeping it. It runs on your own server as one binary with SQLite and any OpenAI-compatible model.
