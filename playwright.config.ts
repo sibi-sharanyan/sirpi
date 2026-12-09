@@ -12,6 +12,8 @@ const env = {
   SIRPI_DB: ":memory:",
   LLM_BASE_URL: "http://localhost:3199/v1",
   LLM_MODEL: "mock",
+  SIRPI_OPENAPI: "demo/openapi.yaml",
+  SIRPI_WRITES: "setOrderStatus,sendInvoiceReminder,cancelOrder",
 };
 
 export default defineConfig({

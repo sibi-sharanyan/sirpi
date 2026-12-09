@@ -28,7 +28,7 @@ export type AgentInput = {
 
 export type LLM = { baseUrl: string; apiKey?: string; model: string };
 
-const JS_API = `
+const jsApi = (endpoints?: string) => `
 JS mods: the "js" field is the BODY of a function \`function (sirpi) { <js> }\`. It runs in the page on every load.
 It may \`return\` a cleanup function. Helper API (use it, don't reinvent it):
 - sirpi.on(selector, el => cleanup?) runs for every current AND future element matching selector (survives re-renders
@@ -36,21 +36,43 @@ It may \`return\` a cleanup function. Helper API (use it, don't reinvent it):
   Returns an off() function. Prefer this over querySelector.
 - sirpi.route(pattern, params => cleanup?) runs while location.pathname matches pattern ("/orders", "/orders/:id",
   "/admin/*"). Wrap page-specific work in it, e.g. \`return sirpi.route("/orders", () => sirpi.on("table", fn))\`.
-- sirpi.fetch(path, init?) is fetch() limited to the app's own origin, sending the user's session. Use relative paths
-  like "/api/orders". Reuse the app's existing endpoints listed under <apis>.
-- sirpi.ui.button(label, onClick) returns a small <button> styled to fit the host page. Insert it yourself.
-Rules: no eval/new Function/import(), no document.cookie, no localStorage/sessionStorage, no XMLHttpRequest/WebSocket,
-no absolute URLs to other sites. Clean up everything you add. Don't use inline <style>/<script>; put styling in "css".
+- sirpi.fetch(path) GETs from the app's own origin with the user's session (read-only). Use relative paths like
+  "/api/orders".${endpoints ? " Prefer sirpi.call for endpoints listed below." : " Reuse the app's existing endpoints listed under <apis>."}
+- sirpi.ui.button(label, onClick) returns a small <button> styled to fit the host page. Insert it yourself.${
+  endpoints
+    ? `
+- sirpi.call(endpoint, params?, body?) calls one of the app's API endpoints listed under <endpoints>, as the user, and
+  returns the parsed JSON. Write the endpoint exactly as listed, as a string literal:
+  \`await sirpi.call("POST /api/orders/{id}/status", { id: 1048 }, { status: "Shipped" })\`. {name} placeholders are
+  filled from params; other params become the query string. It throws if the app rejects the request.
+  Endpoints marked "(changes data)" only work inside a sirpi.ui.button click handler. sirpi asks the user to confirm
+  when needed, so don't add confirm() dialogs. Never change data on page load, in sirpi.on or sirpi.route callbacks,
+  or on a timer. The page may not re-render after a change, so update the affected element yourself when it matters.`
+    : ""
+}
+Rules: no eval/new Function/import(), no document.cookie, no localStorage/sessionStorage, no fetch()/XMLHttpRequest/
+WebSocket (use sirpi.fetch${endpoints ? " or sirpi.call" : ""}), no forms, no location.reload(), no absolute URLs to other
+sites. Clean up everything you add.
+Don't use inline <style>/<script>; put styling in "css".
 To download a file: const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type}));
-a.download = name; a.click();`;
+a.download = name; a.click();${
+  endpoints
+    ? `
 
-function systemPrompt(jsOn: boolean) {
+The app's API, from its OpenAPI spec (written by the app's developers):
+<endpoints>
+${endpoints}
+</endpoints>`
+    : ""
+}`;
+
+function systemPrompt(jsOn: boolean, endpoints?: string) {
   return `You are sirpi, an assistant that customizes a web app for ONE end user. The user points at part of the page and
 asks for a change. You answer by calling save_mod with a small mod. Only this user sees it.
 
 CSS mods: plain CSS. Use the given selector (or a more robust one from the snapshot). Use !important when overriding.
 No url(), image-set(), @import, @font-face, backslash escapes, or [value] attribute selectors.
-${jsOn ? JS_API : "JS is disabled on this site: only CSS mods are possible. If the request needs JS, say so via ask_user."}
+${jsOn ? jsApi(endpoints) : "JS is disabled on this site: only CSS mods are possible. If the request needs JS, say so via ask_user."}
 
 Keep mods minimal and targeted. Prefer CSS when CSS is enough. The "summary" is one short sentence in plain words
 describing what changed, from the user's point of view ("Hid the Activity card").
@@ -142,10 +164,10 @@ function parseCall(call: ToolCall, check: (m: { css: string; js: string }) => st
 export async function runAgent(
   llm: LLM,
   input: AgentInput,
-  opts: { jsOn: boolean; check: (m: { css: string; js: string }) => string | null },
+  opts: { jsOn: boolean; check: (m: { css: string; js: string }) => string | null; endpoints?: string },
 ): Promise<AgentResult> {
   const messages: Message[] = [
-    { role: "system", content: systemPrompt(opts.jsOn) },
+    { role: "system", content: systemPrompt(opts.jsOn, opts.endpoints) },
     ...(input.history ?? []).slice(-6).map((h) => ({ role: h.role, content: h.text })),
     { role: "user", content: userMessage(input) },
   ];

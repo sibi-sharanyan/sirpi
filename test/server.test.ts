@@ -8,9 +8,14 @@ const mock = startMockLLM(0);
 const procs: Bun.Subprocess[] = [];
 const DB = `/tmp/sirpi-test-${process.pid}.db`; // Shared by the JS-on and JS-off servers.
 
-async function startSirpi(port: number, js: "on" | "off") {
+const SPEC = { SIRPI_OPENAPI: "demo/openapi.yaml", SIRPI_WRITES: "setOrderStatus, cancelOrder" };
+const sirpiEnv = (port: number, js: "on" | "off", extra: Record<string, string> = {}) => ({
+  ...process.env, PORT: String(port), SIRPI_SECRET: "test", HOST_ORIGIN: HOST, SIRPI_JS: js, SIRPI_DB: DB, LLM_BASE_URL: `${mock.url}v1`, LLM_MODEL: "mock", ...extra,
+});
+
+async function startSirpi(port: number, js: "on" | "off", extra: Record<string, string> = {}) {
   const proc = Bun.spawn(["bun", "src/server.ts"], {
-    env: { ...process.env, PORT: String(port), SIRPI_SECRET: "test", HOST_ORIGIN: HOST, SIRPI_JS: js, SIRPI_DB: DB, LLM_BASE_URL: `${mock.url}v1`, LLM_MODEL: "mock" },
+    env: sirpiEnv(port, js, extra),
     stdout: "pipe",
     stderr: "inherit",
   });
@@ -29,7 +34,7 @@ const post = (base: string, path: string, user: string, body: unknown) =>
   fetch(`${base}${path}?${q(user)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 beforeAll(async () => {
-  on = await startSirpi(4801, "on");
+  on = await startSirpi(4801, "on", SPEC);
   off = await startSirpi(4802, "off");
 }, 15_000);
 afterAll(async () => {
@@ -112,6 +117,36 @@ describe("server", () => {
     await post(on, "/mods", "dave", { id: chat.preview.id });
     expect(await (await fetch(`${on}/u.js?${q("dave")}`)).text()).toContain("__sirpi.mod");
     expect(await (await fetch(`${off}/u.js?${q("dave")}`)).text()).toBe("");
+  });
+
+  test("lists the endpoints mods may call: reads, plus only the writes SIRPI_WRITES allows", async () => {
+    const { endpoints } = await (await fetch(`${on}/endpoints?${q("alice")}`)).json();
+    const writes = endpoints.filter((e: { write: boolean }) => e.write).map((e: { key: string; confirm: boolean }) => [e.key, e.confirm]);
+    expect(writes).toEqual([["DELETE /api/orders/{id}", true], ["POST /api/orders/{id}/status", false]]);
+    expect(endpoints.map((e: { key: string }) => e.key)).toContain("GET /api/invoices");
+    expect(endpoints.map((e: { key: string }) => e.key)).not.toContain("POST /api/invoices/{id}/paid");
+    expect(await (await fetch(`${off}/endpoints?${q("alice")}`)).json()).toEqual({ endpoints: [] });
+  });
+
+  test("previews and kept mods say what they can change", async () => {
+    const chat = await (await post(on, "/chat", "erin", { prompt: "add a mark shipped button to each order" })).json();
+    expect(chat.preview.writes).toEqual(["Moves an order to a new status."]);
+    const kept = await (await post(on, "/mods", "erin", { id: chat.preview.id })).json();
+    expect(kept.writes).toEqual(["Moves an order to a new status."]);
+    const [listed] = await (await fetch(`${on}/mods?${q("erin")}`)).json();
+    expect(listed.writes).toEqual(["Moves an order to a new status."]);
+  });
+
+  test("a mod calling an endpoint that isn't allowed is refused", async () => {
+    const res = await post(on, "/chat", "erin", { prompt: "add a button that marks invoices paid" });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toBe(`"POST /api/invoices/{id}/paid" isn't one of the app's endpoints that customizations may call.`);
+  });
+
+  test("a typo in SIRPI_WRITES stops the server at startup", async () => {
+    const proc = Bun.spawn(["bun", "src/server.ts"], { env: sirpiEnv(4803, "on", { ...SPEC, SIRPI_WRITES: "setOrderStatsu" }), stdout: "pipe", stderr: "pipe" });
+    expect(await proc.exited).not.toBe(0);
+    expect(await new Response(proc.stderr).text()).toContain("SIRPI_WRITES lists setOrderStatsu, which isn't an operation in the spec.");
   });
 
   test("invalid bodies get a 400", async () => {

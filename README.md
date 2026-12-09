@@ -19,7 +19,7 @@ bun install
 bun run demo
 ```
 
-Open http://localhost:4000. It's a mock wholesale app with sirpi embedded. Without `LLM_BASE_URL` it uses a built-in mock model that understands "hide this", "make this table denser" and "add a button that exports this table to CSV". Switch user with `?as=bob`.
+Open http://localhost:4000. It's a mock wholesale app with sirpi embedded. Without `LLM_BASE_URL` it uses a built-in mock model that understands "hide this", "make this table denser", "add a button that exports this table to CSV" and "add a mark shipped button to each open order". Switch user with `?as=bob`. The demo shares its OpenAPI spec ([demo/openapi.yaml](demo/openapi.yaml)) with three of its four writes allowed, so customizations can ship orders, send invoice reminders and cancel orders, but not mark invoices paid.
 
 ## Use it in your app
 
@@ -36,7 +36,7 @@ export SIRPI_JS=on                                # optional: allow JS mods
 bun run start        # or: bun run compile && ./dist/sirpi, or the Dockerfile
 ```
 
-Optional: `PORT` (default `3000`), `SIRPI_DB` (default `sirpi.db`).
+Optional: `PORT` (default `3000`), `SIRPI_DB` (default `sirpi.db`), `SIRPI_OPENAPI` and `SIRPI_WRITES` (see step 4).
 
 **2. Embed the script** in `<head>`, before your own scripts, without `async`/`defer`:
 
@@ -53,11 +53,34 @@ const hash = createHmac("sha256", process.env.SIRPI_SECRET).update(user.id).dige
 
 Strict CSP works: add the sirpi origin to `script-src` and `connect-src`. No `unsafe-eval` or `unsafe-inline` needed.
 
+**4. Optional: let customizations use your API**
+
+Point sirpi at your OpenAPI 3 spec, and list the operations that change data which customizations may call:
+
+```sh
+export SIRPI_OPENAPI=./openapi.yaml              # or a URL like https://app.example.com/openapi.json; JSON or YAML
+export SIRPI_WRITES=updateOrderStatus,sendReminder   # operationIds, or "POST /orders/{id}/status"
+```
+
+The model sees your endpoints and calls them with `sirpi.call("POST /api/orders/{id}/status", { id }, { status: "Shipped" })`. Calls go to your app's origin (plus the spec's `servers` path), with the user's session.
+
+- **Reads are always allowed. Writes are off unless listed** in `SIRPI_WRITES`. A name that isn't in the spec stops the server at startup.
+- **A customization only changes data when the user clicks one of its buttons:** at most 50 calls in the 10 seconds after a click. Writes on page load or on a timer are blocked, and the customization is marked broken.
+- **The user is asked first** before a preview changes data, and before every DELETE. The preview and My customizations say what each customization can change ("Can change data: Moves an order to a new status").
+- **Requests carry `X-Sirpi-Mod: <id>`,** so your logs can tell them apart.
+
+If your API needs a CSRF or bearer token, define a function sirpi calls for each request (in your own script; load order doesn't matter):
+
+```js
+window.sirpiHeaders = () => ({ "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content });
+```
+
 ## Security
 
 - Every request is tied to a user by the HMAC. Users only see and change their own mods.
-- CSS and JS mods pass a reject list (no outside URLs, `eval`, cookies, storage, raw network APIs). JS is **off** by default; `SIRPI_JS=off` also stops stored JS mods from loading.
-- **JS mods run in your page with the user's session.** The reject list is not a sandbox, and prompt injection from page text is a real risk. Set a CSP `connect-src` limited to your origin and sirpi's; that is what keeps data in the page.
+- CSS and JS mods pass a reject list (no outside URLs, `eval`, cookies, storage, raw network APIs, forms). JS is **off** by default; `SIRPI_JS=off` also stops stored JS mods from loading.
+- Without `SIRPI_OPENAPI`, JS mods can only read from your app (`sirpi.fetch` is GET-only). With it, they can call only the writes you list, and only on a click.
+- **JS mods run in your page with the user's session.** The reject list and write rules are guardrails, not a sandbox, and prompt injection from page text is a real risk. Your server's own permissions are the boundary: a mod can't do anything the user couldn't. Only list writes a user may make themselves. Set a CSP `connect-src` limited to your origin and sirpi's; that is what keeps data in the page.
 - `/chat` has no rate limit and each call costs tokens. Put it behind your own.
 
 Design decisions and known limits are in [NOTES.md](NOTES.md).

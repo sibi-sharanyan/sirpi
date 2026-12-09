@@ -114,3 +114,16 @@ test("page text can't close its prompt tag", async () => {
   expect(user.match(/<\/page_snapshot>/g)).toHaveLength(1);
   s.server.stop();
 });
+
+test("the app's endpoints go in the system prompt, with sirpi.call, only when there is a spec", async () => {
+  const s = scripted([call("ask_user", JSON.stringify({ question: "?" }))]);
+  await runAgent(s.llm, { prompt: "ship it" }, { ...opts, endpoints: "POST /api/orders/{id}/status (changes data): Ships." });
+  await runAgent(s.llm, { prompt: "ship it" }, opts);
+  const [withSpec, without] = s.seen.map((b) => b.messages[0]!.content);
+  expect(withSpec).toContain("<endpoints>\nPOST /api/orders/{id}/status (changes data): Ships.\n</endpoints>");
+  expect(withSpec).toContain("sirpi.call(endpoint, params?, body?)");
+  expect(withSpec).toContain("only work inside a sirpi.ui.button click handler");
+  expect(without).not.toContain("sirpi.call");
+  expect(without).toContain("sirpi.fetch(path) GETs");
+  s.server.stop();
+});

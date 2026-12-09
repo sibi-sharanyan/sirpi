@@ -1,6 +1,6 @@
 // Demo host app: Halden, a coffee roaster's wholesale dashboard that embeds sirpi. The API is mock data.
 import { signUser } from "../src/checks";
-import { activity, COFFEES, customers, invoices, orders, roasts } from "./data";
+import { activity, cancelOrder, COFFEES, customers, invoices, markInvoicePaid, ORDER_STATUSES, orders, remindInvoice, roasts, setOrderStatus } from "./data";
 
 const SIRPI_URL = process.env.SIRPI_URL ?? "http://localhost:3000";
 const SECRET = process.env.SIRPI_SECRET ?? "dev-secret";
@@ -15,6 +15,18 @@ const userFrom = (req: Request) => {
   return /^[\w-]{1,40}$/.test(user) ? user : "alice";
 };
 
+// Writes need the page's CSRF token, like most real apps. sirpi gets it from window.sirpiHeaders (see app.js).
+const csrfFor = (user: string) => signUser(SECRET, `csrf:${user}`).slice(0, 32);
+const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+/** A write route: checks the CSRF token and passes the acting user's name. */
+const write =
+  (handler: (req: Bun.BunRequest, who: string) => Response | Promise<Response>) => (req: Bun.BunRequest) => {
+    const user = userFrom(req);
+    if (req.headers.get("x-csrf-token") !== csrfFor(user)) return fail(403, "Missing or wrong CSRF token.");
+    return handler(req, NAMES[user] ?? user);
+  };
+
 function page(req: Request) {
   const user = userFrom(req);
   const strict = new URL(req.url).searchParams.get("csp") === "strict";
@@ -25,6 +37,7 @@ function page(req: Request) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Halden</title>
+<meta name="csrf-token" content="${csrfFor(user)}">
 <script src="${SIRPI_URL}/sirpi.js" data-user="${user}" data-hash="${signUser(SECRET, user)}"></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
@@ -52,6 +65,31 @@ export function startDemo(port: number) {
       "/api/customers": () => Response.json({ customers: customers() }),
       "/api/roasts": () => Response.json({ roasts: roasts() }),
       "/api/activity": () => Response.json({ events: activity() }),
+      "/api/orders/:id/status": {
+        POST: write(async (req, who) => {
+          const { status } = (await req.json().catch(() => ({}))) as { status?: string };
+          if (!status || !ORDER_STATUSES.includes(status)) return fail(400, `Unknown status "${status}". Use ${ORDER_STATUSES.join(", ")}.`);
+          const order = setOrderStatus(Number(req.params.id), status, who);
+          return order ? Response.json({ order }) : fail(404, "No such order.");
+        }),
+      },
+      "/api/orders/:id": {
+        DELETE: write((req, who) => (cancelOrder(Number(req.params.id), who) ? Response.json({ ok: true }) : fail(404, "No such order."))),
+      },
+      "/api/invoices/:id/remind": {
+        POST: write((req, who) => {
+          const sent = remindInvoice(req.params.id ?? "", who);
+          if (sent === "paid") return fail(409, `${req.params.id} is already paid.`);
+          return sent ? Response.json(sent) : fail(404, "No such invoice.");
+        }),
+      },
+      "/api/invoices/:id/paid": {
+        POST: write((req, who) => {
+          const invoice = markInvoicePaid(req.params.id ?? "", who);
+          return invoice ? Response.json({ invoice }) : fail(404, "No such invoice.");
+        }),
+      },
+      "/openapi.yaml": () => new Response(Bun.file(`${import.meta.dir}/openapi.yaml`), { headers: { "content-type": "application/yaml" } }),
       "/app.js": () => new Response(Bun.file(`${import.meta.dir}/public/app.js`)),
       "/app.css": () => new Response(Bun.file(`${import.meta.dir}/public/app.css`)),
       "/favicon.svg": () => new Response(FAVICON, { headers: { "content-type": "image/svg+xml" } }),

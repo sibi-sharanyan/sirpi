@@ -72,8 +72,50 @@ function orderRows(): (Omit<Order, "placed"> & { ago: number })[] {
   return rows;
 }
 
+// Changes made through the API (by sirpi mods, in the demo). In memory, so restarting resets the demo.
+const statusOf = new Map<number, string>();
+const cancelled = new Set<number>();
+const paidInvoices = new Set<string>();
+const changes: { text: string; at: number }[] = [];
+const logChange = (text: string) => changes.push({ text, at: Date.now() });
+
 export function orders(): Order[] {
-  return orderRows().map(({ ago, ...o }) => ({ ...o, placed: isoDaysAgo(ago) }));
+  return orderRows()
+    .filter((o) => !cancelled.has(o.id))
+    .map(({ ago, ...o }) => ({ ...o, status: statusOf.get(o.id) ?? o.status, placed: isoDaysAgo(ago) }));
+}
+
+export const ORDER_STATUSES = ["Roasting", "Packed", "Shipped"];
+
+export function setOrderStatus(id: number, status: string, who: string) {
+  const order = orders().find((o) => o.id === id);
+  if (!order) return null;
+  statusOf.set(id, status);
+  logChange(`${who} marked order #${id} ${status.toLowerCase()}`);
+  return { ...order, status };
+}
+
+export function cancelOrder(id: number, who: string) {
+  if (!orders().some((o) => o.id === id)) return false;
+  cancelled.add(id);
+  logChange(`${who} cancelled order #${id}`);
+  return true;
+}
+
+export function remindInvoice(id: string, who: string) {
+  const invoice = invoices().find((i) => i.id === id);
+  if (!invoice || invoice.status === "Paid") return invoice ? "paid" : null;
+  const cafe = CAFES.find((c) => c.name === invoice.cafe)!;
+  logChange(`${who} sent ${cafe.contact} a reminder for ${id}`);
+  return { invoice, sentTo: cafe.email };
+}
+
+export function markInvoicePaid(id: string, who: string) {
+  const invoice = invoices().find((i) => i.id === id);
+  if (!invoice) return null;
+  paidInvoices.add(id);
+  logChange(`${who} marked ${id} paid`);
+  return { ...invoice, status: "Paid" };
 }
 
 export function invoices() {
@@ -93,7 +135,8 @@ export function invoices() {
         amount: o.total,
         status: paid ? "Paid" : dueAgo > 0 ? "Overdue" : "Due",
       };
-    });
+    })
+    .map((inv) => (paidInvoices.has(inv.id) ? { ...inv, status: "Paid" } : inv));
 }
 
 export function customers() {
@@ -130,12 +173,17 @@ const EVENTS = [
   "The Reading Room opened invoice INV-0395",
 ];
 
-// The feed shifts every few seconds so the page visibly re-renders.
+// The feed shifts every few seconds so the page visibly re-renders. Real changes come first.
 export function activity() {
   const tick = Math.floor(Date.now() / 3000);
-  return Array.from({ length: 6 }, (_, i) => ({
+  const real = changes
+    .slice(-6)
+    .reverse()
+    .map((c) => ({ id: `c${c.at}`, text: c.text, minutesAgo: Math.floor((Date.now() - c.at) / 60_000) }));
+  const made = Array.from({ length: 6 }, (_, i) => ({
     id: tick - i,
     text: EVENTS[(tick - i) % EVENTS.length],
     minutesAgo: i === 0 ? 0 : i * 7 + (tick % 5),
   }));
+  return [...real, ...made].slice(0, 6);
 }

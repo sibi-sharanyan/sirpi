@@ -1,5 +1,5 @@
-// Halden demo SPA: client-side routing, data from the same-origin mock JSON API,
-// and a re-render every 3s on the overview (to prove sirpi mods survive re-renders).
+// Halden demo SPA: client-side routing, data from the same-origin mock JSON API, a re-render every 3s on the
+// overview (to prove sirpi mods survive re-renders), and polling elsewhere so changes from customizations show up.
 const app = document.getElementById("app");
 const { user, name: userName } = document.body.dataset;
 const other = user === "bob" ? "alice" : "bob";
@@ -11,6 +11,9 @@ const date = (iso) => new Date(`${iso}T00:00`); // Local midnight, not UTC.
 const day = (iso) => date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const pill = (status) => `<span class="pill ${status.toLowerCase().replace(/\s+/g, "-")}">${esc(status)}</span>`;
+
+// How this app authenticates writes. sirpi calls it for each request a customization makes.
+window.sirpiHeaders = () => ({ "x-csrf-token": document.querySelector('meta[name="csrf-token"]').content });
 
 const API = { orders: "/api/orders", invoices: "/api/invoices", coffees: "/api/inventory", customers: "/api/customers", events: "/api/activity", roasts: "/api/roasts" };
 const data = { orders: [], invoices: [], coffees: [], customers: [], events: [], roasts: [] };
@@ -263,8 +266,11 @@ function render() {
 
 async function load(keys) {
   const results = await Promise.all(keys.map((k) => fetch(API[k]).then((r) => r.json())));
-  keys.forEach((k, i) => (data[k] = results[i][k]));
-  render();
+  let changed = false;
+  keys.forEach((k, i) => {
+    if (JSON.stringify(results[i][k]) !== JSON.stringify(data[k])) (data[k] = results[i][k]), (changed = true);
+  });
+  if (changed) render();
 }
 
 function navigate(href) {
@@ -311,4 +317,5 @@ addEventListener("popstate", () => (render(), load(view().needs)));
 shell();
 render(); // Synchronous first paint so the layout exists at DOMContentLoaded.
 load(Object.keys(API));
-setInterval(() => location.pathname === "/" && load(["orders", "events"]), 3000);
+// Poll the current page's data, so changes made elsewhere (or by a customization) show up.
+setInterval(() => load(location.pathname === "/" ? ["orders", "events"] : view().needs), 3000);

@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { z } from "zod";
 import { runAgent, type AgentInput } from "./agent";
 import { checkMod, compileMods, verifyUser } from "./checks";
+import { loadApi, modWrites } from "./openapi";
 // Built by `bun run build:client`; embedded into the binary by `bun build --compile`.
 import runtimeJs from "../dist/sirpi.js" with { type: "text" };
 
@@ -13,7 +14,12 @@ const SECRET = env.SIRPI_SECRET!;
 const HOST_ORIGIN = env.HOST_ORIGIN!.replace(/\/$/, "");
 const JS_ON = env.SIRPI_JS === "on";
 const LLM = { baseUrl: env.LLM_BASE_URL!, apiKey: env.LLM_API_KEY, model: env.LLM_MODEL! };
-const opts = { jsOn: JS_ON, hostOrigin: HOST_ORIGIN };
+const WRITES = (env.SIRPI_WRITES ?? "").split(",").map((w) => w.trim()).filter(Boolean);
+if (WRITES.length && !env.SIRPI_OPENAPI) throw new Error("SIRPI_WRITES needs SIRPI_OPENAPI. See README.md.");
+const API = env.SIRPI_OPENAPI ? await loadApi(env.SIRPI_OPENAPI, WRITES, HOST_ORIGIN) : null;
+const opts = { jsOn: JS_ON, hostOrigin: HOST_ORIGIN, api: API };
+// Recorded calls the spec already describes aren't worth sending again.
+const specified = new Set(API?.endpoints.map((e) => e.key.replace(/\{[^}]+\}/g, ":id")));
 
 const db = new Database(env.SIRPI_DB ?? "sirpi.db", { create: true, strict: true });
 db.run("PRAGMA busy_timeout = 5000");
@@ -24,6 +30,7 @@ db.run(`CREATE TABLE IF NOT EXISTS mods (
 db.run("CREATE INDEX IF NOT EXISTS mods_user ON mods (user_id, created_at)");
 
 type Mod = { id: string; css: string; js: string; summary: string; prompt: string; status: string; error: string | null; created_at: number };
+const withWrites = <T extends { js: string }>(m: T) => ({ ...m, writes: modWrites(m.js, API) });
 const listMods = db.query<Mod, [string]>(
   "SELECT id, css, js, summary, prompt, status, error, created_at FROM mods WHERE user_id = ? ORDER BY created_at",
 );
@@ -92,7 +99,7 @@ const server = Bun.serve({
     },
 
     "/mods": {
-      GET: authed((_, user) => json(listMods.all(user))),
+      GET: authed((_, user) => json(listMods.all(user).map(withWrites))),
       // Keep a preview.
       POST: authed(async (req, user) => {
         const { id } = z.object({ id: z.string() }).parse(await req.json());
@@ -106,7 +113,7 @@ const server = Bun.serve({
           insertMod.run({ id, user, css: p.css, js: p.js, summary: p.summary, prompt: p.prompt, now: Date.now() });
         })();
         previews.delete(id);
-        return json(getMod.get(id, user));
+        return json(withWrites(getMod.get(id, user)!));
       }),
     },
 
@@ -116,6 +123,9 @@ const server = Bun.serve({
         return json({ ok: true });
       }),
     },
+
+    // The endpoints mods may call with sirpi.call, so the runtime can check calls and word its confirmations.
+    "/endpoints": { GET: authed(() => json({ endpoints: API?.endpoints ?? [] })) },
 
     "/errors": {
       POST: authed(async (req, user) => {
@@ -129,7 +139,8 @@ const server = Bun.serve({
       POST: authed(async (req, user) => {
         const body = ChatBody.parse(await req.json());
         const mods = listMods.all(user);
-        const input: AgentInput = { ...body, fix: undefined, mods };
+        const apis = body.apis?.split("\n").filter((l) => !specified.has(l.split(" ").slice(0, 2).join(" "))).join("\n");
+        const input: AgentInput = { ...body, apis: apis || undefined, fix: undefined, mods };
         if (body.fix) {
           const m = getMod.get(body.fix, user);
           if (!m) return json({ error: "That customization no longer exists." }, 404);
@@ -138,7 +149,7 @@ const server = Bun.serve({
         }
         let result;
         try {
-          result = await runAgent(LLM, input, { jsOn: JS_ON, check: (m) => checkMod(m, opts) });
+          result = await runAgent(LLM, input, { jsOn: JS_ON, check: (m) => checkMod(m, opts), endpoints: API?.prompt });
         } catch (e) {
           return json({ error: (e as Error).message }, 502);
         }
@@ -149,7 +160,7 @@ const server = Bun.serve({
         const id = crypto.randomUUID();
         const { summary, css, js } = result;
         previews.set(id, { user, summary, css, js, prompt: body.prompt, replaces: body.fix, at: now });
-        return json({ preview: { id, summary, css, js, replaces: body.fix } });
+        return json({ preview: withWrites({ id, summary, css, js, replaces: body.fix }) });
       }),
     },
   },
@@ -161,4 +172,5 @@ const server = Bun.serve({
   },
 });
 
-console.log(`sirpi listening on ${server.url} for ${HOST_ORIGIN} (JS mods ${JS_ON ? "on" : "off"})`);
+const apiNote = API ? `, API: ${API.endpoints.length} endpoints, ${API.endpoints.filter((e) => e.write).length} that change data` : "";
+console.log(`sirpi listening on ${server.url} for ${HOST_ORIGIN} (JS mods ${JS_ON ? "on" : "off"}${apiNote})`);

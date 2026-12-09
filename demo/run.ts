@@ -8,6 +8,11 @@ env.SIRPI_SECRET ??= "dev-secret";
 env.SIRPI_JS ??= "on";
 env.SIRPI_URL ??= `http://localhost:${env.PORT}`;
 env.HOST_ORIGIN ??= `http://localhost:${env.DEMO_PORT ?? 4000}`;
+// The demo app's API spec, with three of its four writes allowed. Marking invoices paid stays off.
+if (!env.SIRPI_OPENAPI) {
+  env.SIRPI_OPENAPI = `${import.meta.dir}/openapi.yaml`;
+  env.SIRPI_WRITES ??= "setOrderStatus,sendInvoiceReminder,cancelOrder";
+}
 if (!env.LLM_BASE_URL) {
   const mock = startMockLLM(Number(env.MOCK_PORT ?? 3999));
   env.LLM_BASE_URL = `${mock.url}v1`;

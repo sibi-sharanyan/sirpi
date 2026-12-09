@@ -17,6 +17,16 @@
 - **Picker keyboard:** hovering usually lands on the deepest node, so ↑ selects the parent and Enter picks. Esc cancels.
 - **The client bundle is a text import** of `dist/sirpi.js`, so `bun build --compile` embeds it. The cost is that `bun run build:client` must run first. Every script does that.
 - **The demo accepts any `?as=` slug**, not just alice and bob, so each e2e test gets its own user and tests can run in parallel. The UI still offers Alice and Bob.
+- **The app's API comes from its OpenAPI spec,** not a sirpi format. Most frameworks generate one, and Bun parses YAML itself (`Bun.YAML`), so it costs no dependency. Only OpenAPI 3: Swagger 2 is rejected with a pointer to a converter.
+- **Writes are listed in `SIRPI_WRITES`, not marked in the spec** (no `x-sirpi` extension). Generated specs then work without code changes, and config stays in env vars. Each entry is an operationId or `METHOD /path`; unknown entries stop startup, so a typo can't silently disable a write.
+- **Endpoints are named `METHOD /path`, as written in the spec (plus the `servers` base path),** rather than by operationId. operationIds are optional in specs, and the full key reads the same to the model, the static check, the confirmation and the user.
+- **`sirpi.call` needs the endpoint as a string literal.** The server then knows, before a mod runs, which endpoints it can call: that drives "Can change data" on the preview and in My customizations. The runtime checks the key against `/endpoints` again.
+- **Write rules:** only a real (`isTrusted`) click on one of the mod's own `sirpi.ui.button`s arms writes, for 10 s and 50 calls. That blocks writes on load, in `sirpi.on` callbacks, on timers and riding on clicks elsewhere in the app. A preview asks before its first write after each click; DELETE asks every time. The Allow button ignores synthetic clicks, because the panel's shadow root is open and a mod could reach it.
+- **A refused write isn't a broken mod.** If the app answers 4xx/5xx, the user sees the app's reason in a notice and the mod stays OK. A write outside a click is a bug in the mod, so that marks it broken and offers Fix.
+- **The spec goes in the system prompt; recorded traffic stays in the user message as untrusted.** Recorded calls the spec already covers are dropped. The prompt holds every allowed write and then as many reads as fit in 16 KB, plus up to 8 KB of shared types.
+- **`sirpi.fetch` became GET-only,** and mods can no longer call the page's own `fetch`, build or submit forms, or `location.reload()` (it ended previews: Haiku did it after a bulk update). Before this, any mod could write to the app.
+- **Auth headers come from `window.sirpiHeaders()`,** called per request. It covers CSRF tokens (meta tag or cookie) and bearer tokens, and works under strict CSP because the host defines it in its own script. Mods can't reference it.
+- **The demo checks a CSRF token on writes** and polls the current page's data every 3 s, re-rendering only when it changed, so changes made by a customization show up.
 - **No extra runtime dependencies** beyond `zod` and `@medv/finder`.
 - **Playwright runs under `bunx --bun playwright test` without problems,** so no fallback was needed. `@playwright/test` 1.65 needed Chromium build 1255 (`bunx playwright install chromium`).
 
@@ -26,6 +36,9 @@
 - Recording `XMLHttpRequest` calls. Only `fetch` is recorded, and only `application/json` (or `+json`) responses under 1 MB.
 - Saving chat history. It lives in the panel and resets on reload.
 - Broken detection for CSS mods. Only JS mods (thrown errors, or `sirpi.on` selectors that never match) are marked broken.
+- Per-user or per-role write permissions. Every user gets the same `SIRPI_WRITES`; the app's own authorization still applies to each call.
+- Re-reading a spec URL while running. It's fetched at startup (retrying for 30 s while the app starts); restart sirpi to pick up changes.
+- Non-JSON request bodies, header and cookie parameters, and choosing which reads to show when a spec is too big for the prompt (it shows them in spec order).
 
 ## Known limitations
 
@@ -35,7 +48,8 @@
 - **The JS syntax check wraps the body in a function.** A body built to close that wrapper early would break the user's `/u.js`. It only affects that user, and the reject list still applies to the whole text.
 - **One preview at a time.** A new request replaces a pending preview.
 - **If a host assigns `document.adoptedStyleSheets` wholesale,** sirpi's sheets are dropped until the next load.
-- **The JS guardrails are a reject list, not a sandbox.** See the security section of the README.
+- **The JS guardrails are a reject list, not a sandbox.** See the security section of the README. The write rules live in the browser too: a mod built to hide a raw request (say `window["fe" + "tch"]`) gets past them. They stop honest mistakes and naive prompt injection; the app's server decides what the user may do.
+- **The model's own code can still be brittle.** In a real-Haiku run, a "Mark shipped" button checked `/\bShipped\b/` against a row's `textContent`, which reads `Shipped9 Dec` in the demo, so shipped rows kept the button.
 - **The Docker image was built and checked locally only:** the "hide this" and "bad hash" e2e tests pass against the container. There's no CI.
 
 ## Logo

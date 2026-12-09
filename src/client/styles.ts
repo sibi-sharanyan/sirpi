@@ -112,6 +112,8 @@ nav { display: flex; gap: 2px; margin-left: 6px; flex: 1; align-self: stretch; }
 .status.kept { color: var(--accent); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px var(--accent-soft); }
 .warn { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 12.5px; color: var(--danger); background: var(--danger-soft); }
+.writes { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 12.5px; background: var(--accent-soft); color: var(--ink); }
+.writes strong { font-weight: 600; color: var(--accent); }
 .actions { display: flex; gap: 6px; }
 .primary, .secondary { height: 30px; padding: 0 14px; border-radius: 8px; font-weight: 500; }
 .primary { background: var(--accent); color: var(--accent-ink); }
@@ -172,6 +174,22 @@ textarea::placeholder { color: var(--ink-2); opacity: 0.85; }
 .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); }
 .kind { padding: 0 6px; border-radius: 4px; background: var(--bg-2); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
 .mod.broken .kind { background: var(--danger-soft); color: var(--danger); }
+
+/* Asking before a mod changes the app's data, and telling the user when the app said no */
+.confirm {
+  position: fixed; right: 20px; bottom: 80px; z-index: 2147483647; width: min(340px, calc(100vw - 24px));
+  display: flex; flex-direction: column; gap: 8px; padding: 14px;
+  background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 14px;
+  box-shadow: var(--shadow); animation: open 150ms ease-out;
+}
+.confirm pre { margin: 0; }
+.eyebrow { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.from { margin: 0; font-size: 12px; color: var(--ink-2); }
+.notice {
+  position: fixed; right: 80px; bottom: 24px; z-index: 2147483647; max-width: min(380px, calc(100vw - 110px));
+  padding: 9px 13px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; box-shadow: var(--shadow);
+  animation: open 150ms ease-out;
+}
 
 /* Picker: corner brackets like a sculptor's marks */
 .hl {

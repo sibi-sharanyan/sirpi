@@ -19,6 +19,19 @@ const CSV_JS = (selector: string, path: string) => `return sirpi.on(${JSON.strin
   return () => button.remove();
 });`;
 
+// A button on each open order that changes it through the app's API.
+const ORDER_BUTTON_JS = (label: string, cls: string, call: string, skipShipped = true) => `return sirpi.route("/orders", () => sirpi.on("table.orders tbody tr", (row) => {
+  const id = Number(row.querySelector(".id")?.textContent.replace(/[^0-9]/g, ""));
+  if (!id${skipShipped ? ' || row.querySelector(".pill.shipped")' : ""}) return;
+  const button = sirpi.ui.button(${JSON.stringify(label)}, async () => {
+    await ${call};
+    button.textContent = "Done";
+  });
+  button.classList.add(${JSON.stringify(cls)});
+  row.lastElementChild.append(button);
+  return () => button.remove();
+}));`;
+
 export function respond(messages: Msg[]) {
   const last = messages.findLast((m) => m.role === "user")?.content ?? "";
   const request = (tag(last, "request") ?? last).toLowerCase();
@@ -27,6 +40,16 @@ export function respond(messages: Msg[]) {
 
   if (tag(last, "broken_mod"))
     return saveMod({ summary: "Added a badge to the page header", js: `return sirpi.on("header", (el) => { el.dataset.sirpiFixed = "1"; return () => delete el.dataset.sirpiFixed; });` });
+  if (request.includes("automatically"))
+    return saveMod({ summary: "Ships order 1045 on every load", js: `sirpi.call("POST /api/orders/{id}/status", { id: 1045 }, { status: "Shipped" });` });
+  if (request.includes("lost"))
+    return saveMod({ summary: "Added a Mark lost button to each open order", js: ORDER_BUTTON_JS("Mark lost", "sirpi-lost", `sirpi.call("POST /api/orders/{id}/status", { id }, { status: "Lost" })`) });
+  if (request.includes("cancel"))
+    return saveMod({ summary: "Added a Cancel button to each order", js: ORDER_BUTTON_JS("Cancel", "sirpi-cancel", `sirpi.call("DELETE /api/orders/{id}", { id })`, false) });
+  if (request.includes("paid"))
+    return saveMod({ summary: "Added a Mark paid button", js: `return sirpi.on("table.invoices", (t) => { const b = sirpi.ui.button("Mark paid", () => sirpi.call("POST /api/invoices/{id}/paid", { id: "INV-0370" })); t.before(b); return () => b.remove(); });` });
+  if (request.includes("ship"))
+    return saveMod({ summary: "Added a Mark shipped button to each open order", js: ORDER_BUTTON_JS("Mark shipped", "sirpi-ship", `sirpi.call("POST /api/orders/{id}/status", { id }, { status: "Shipped" })`) });
   if (request.includes("flaky")) return retried ? saveMod({ summary: "Hid it", css: `${selector} { display: none !important; }` }) : { name: "save_mod", args: "{not json" };
   if (request.includes("hide")) return saveMod({ summary: "Hid the selected element", css: `${selector} { display: none !important; }` });
   if (request.includes("denser")) return saveMod({ summary: "Made the table denser", css: `${selector} th, ${selector} td { padding-top: 3px !important; padding-bottom: 3px !important; }` });

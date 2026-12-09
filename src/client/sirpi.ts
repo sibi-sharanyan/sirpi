@@ -1,9 +1,11 @@
 // sirpi client runtime (MIT). Loaded synchronously in <head> by the host page.
 import { describeApis, recordApis } from "./apis";
+import { buildUrl } from "./call";
 import { mountPanel } from "./panel";
 
 type Cleanup = (() => void) | void;
-export type Mod = { id: string; css: string; js: string; summary: string; prompt: string; status: string; error: string | null; created_at: number };
+export type Mod = { id: string; css: string; js: string; summary: string; prompt: string; status: string; error: string | null; created_at: number; writes?: string[] };
+type Endpoint = { key: string; method: string; path: string; write: boolean; confirm: boolean; does: string };
 
 const tag = document.currentScript as HTMLScriptElement;
 const ORIGIN = new URL(tag.src).origin;
@@ -37,15 +39,27 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   return data;
 }
 
-// 4. The mod runtime: sirpi.on / sirpi.route / sirpi.fetch / sirpi.ui.
+// 4. The mod runtime: sirpi.on / sirpi.route / sirpi.fetch / sirpi.call / sirpi.ui.
 type Watch = { selector: string; fn: (el: Element) => unknown; live: Map<Element, Cleanup>; matched: boolean; id: string };
 const watches = new Set<Watch>();
 const routes = new Set<() => void>();
 const running = new Map<string, Cleanup[]>();
 const errorListeners = new Set<(id: string, message: string) => void>();
+const noticeListeners = new Set<(message: string) => void>();
 const reported = new Set<string>();
 
+/** An expected failure, like the app refusing a request: shown to the user (unless silent), but the mod isn't broken. */
+class Notice extends Error {
+  constructor(message: string, readonly silent = false) {
+    super(message);
+  }
+}
+
 export function report(id: string, err: unknown) {
+  if (err instanceof Notice) {
+    if (!err.silent) noticeListeners.forEach((l) => l(err.message));
+    return;
+  }
   const message = err instanceof Error ? err.message : String(err);
   console.warn(`[sirpi] mod ${id}:`, err);
   if (reported.has(id + message)) return;
@@ -121,6 +135,52 @@ function once(fn: () => void) {
   };
 }
 
+// Writes (sirpi.call on an endpoint that changes data) need a real click on one of the mod's own buttons: they work
+// for 10 s after it, at most 50 times. A preview, or an endpoint that asks every time, needs the user's OK first.
+const WRITE_WINDOW = 10_000;
+type Armed = { until: number; left: number; ask?: Promise<boolean> };
+const armed = new Map<string, Armed>();
+let previewMod: string | null = null;
+export const setPreviewMod = (id: string | null) => (previewMod = id);
+type WriteRequest = { mod: string; preview: boolean; does: string; method: string; url: string; body?: string };
+let confirmWrite: (req: WriteRequest) => Promise<boolean> = async () => false;
+export const onConfirmWrite = (fn: typeof confirmWrite) => (confirmWrite = fn);
+
+async function allowWrite(id: string, endpoint: Endpoint, url: string, body?: string) {
+  const a = armed.get(id);
+  if (!a || Date.now() > a.until || a.left <= 0) {
+    const e = new Error("Changes to data only run when you click one of this customization's buttons.");
+    report(id, e); // A top-level call's rejection may go unhandled, so report it here.
+    throw e;
+  }
+  a.left--;
+  const preview = id === previewMod;
+  if (preview || endpoint.confirm) {
+    a.ask ??= confirmWrite({ mod: id, preview, does: endpoint.does, method: endpoint.method, url, body });
+    if (!(await a.ask)) throw new Notice("Blocked.", true);
+    a.until = Math.max(a.until, Date.now() + WRITE_WINDOW); // Answering may have taken a while.
+  }
+}
+
+let endpoints: Promise<Map<string, Endpoint>> | null = null;
+const getEndpoints = () =>
+  (endpoints ??= api<{ endpoints: Endpoint[] }>("GET", "/endpoints").then(
+    (r) => new Map(r.endpoints.map((e) => [e.key, e])),
+    (e) => {
+      endpoints = null;
+      throw e;
+    },
+  ));
+
+/** The host app's own auth headers (CSRF token, bearer token), from window.sirpiHeaders if it defines one. */
+function requestHeaders(id: string, extra?: HeadersInit) {
+  const headers = new Headers(extra);
+  const fn = (window as unknown as { sirpiHeaders?: () => Record<string, string> }).sirpiHeaders;
+  if (typeof fn === "function") for (const [k, v] of Object.entries(fn() ?? {})) if (!headers.has(k)) headers.set(k, v);
+  headers.set("x-sirpi-mod", id);
+  return headers;
+}
+
 function makeApi(id: string, disposers: Cleanup[]) {
   return {
     on(selector: string, fn: (el: Element) => unknown) {
@@ -163,8 +223,36 @@ function makeApi(id: string, disposers: Cleanup[]) {
       return off;
     },
     fetch(input: string, init?: RequestInit) {
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (method !== "GET" && method !== "HEAD") throw new Error("sirpi.fetch only reads (GET). Use sirpi.call to change data.");
       if (new URL(input, location.href).origin !== location.origin) throw new Error("sirpi.fetch only reaches this site.");
-      return fetch(input, { credentials: "same-origin", ...init });
+      return fetch(input, { ...init, credentials: "same-origin", headers: requestHeaders(id, init?.headers) });
+    },
+    async call(key: string, params?: Record<string, unknown>, body?: unknown) {
+      const endpoint = (await getEndpoints()).get(key);
+      if (!endpoint) throw new Error(`"${key}" isn't one of this app's endpoints.`);
+      const url = buildUrl(endpoint.path, params);
+      const json = body === undefined ? undefined : JSON.stringify(body);
+      if (endpoint.write) await allowWrite(id, endpoint, url, json);
+      const headers = requestHeaders(id, { accept: "application/json" });
+      if (json !== undefined) headers.set("content-type", "application/json");
+      let res: Response;
+      try {
+        res = await fetch(url, { method: endpoint.method, credentials: "same-origin", headers, body: json });
+      } catch {
+        throw new Notice(`Couldn't reach the app for “${endpoint.does.replace(/\.$/, "")}”.`);
+      }
+      const text = await res.text();
+      let data: unknown = text;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {}
+      if (!res.ok) {
+        const d = data as { error?: unknown; message?: unknown; detail?: unknown } | null;
+        const reason = [d?.error, d?.message, d?.detail, typeof data === "string" ? data : ""].find((x) => typeof x === "string" && x.trim());
+        throw new Notice(`“${endpoint.does.replace(/\.$/, "")}” didn't work: ${String(reason ?? res.statusText).slice(0, 160)} (${res.status})`);
+      }
+      return data;
     },
     ui: {
       button(label: string, onClick: (e: MouseEvent) => unknown) {
@@ -172,7 +260,11 @@ function makeApi(id: string, disposers: Cleanup[]) {
         b.type = "button";
         b.className = "sirpi-btn";
         b.textContent = label;
-        b.addEventListener("click", (e) => safe(id, () => onClick(e)));
+        b.addEventListener("click", (e) => {
+          // Only a real click on the mod's own button lets it change data, for a short while.
+          if (e.isTrusted) armed.set(id, { until: Date.now() + WRITE_WINDOW, left: 50 });
+          safe(id, () => onClick(e));
+        });
         return b;
       },
     },
@@ -186,12 +278,13 @@ export function unload(id: string) {
 }
 
 const runtime = {
-  mod(id: string, fn: (sirpi: ReturnType<typeof makeApi>) => Cleanup) {
+  mod(id: string, fn: (sirpi: ReturnType<typeof makeApi>) => unknown) {
     unload(id);
     const disposers: Cleanup[] = [];
     running.set(id, disposers);
     const cleanup = fn(makeApi(id, disposers));
-    if (typeof cleanup === "function") disposers.push(cleanup);
+    if (typeof cleanup === "function") disposers.push(cleanup as () => void);
+    else if (cleanup instanceof Promise) cleanup.catch((e) => report(id, e));
   },
   report,
 };
@@ -211,6 +304,7 @@ export function setKeptCss(mods: Mod[]) {
 }
 export const setPreviewCss = (css: string) => previewSheet.replaceSync(css);
 export const onModError = (fn: (id: string, message: string) => void) => errorListeners.add(fn);
+export const onNotice = (fn: (message: string) => void) => noticeListeners.add(fn);
 export const recentApis = () => describeApis(apiStore);
 
 // 5. Refresh from the server, run JS mods, and mount the panel.

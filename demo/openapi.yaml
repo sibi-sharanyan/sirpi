@@ -1,0 +1,204 @@
+openapi: 3.1.0
+info:
+  title: Halden API
+  version: 1.0.0
+  description: Wholesale orders, invoices and stock for Halden Coffee Roasters. All amounts are in GBP.
+servers:
+  - url: /api
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: Lists every order, newest first.
+      responses:
+        "200":
+          description: All orders.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+  /orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    delete:
+      operationId: cancelOrder
+      summary: Cancels an order.
+      responses:
+        "200":
+          description: Cancelled.
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } } }
+        "404": { description: No such order. }
+  /orders/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      operationId: setOrderStatus
+      summary: Moves an order to a new status.
+      description: Use this to mark an order roasting, packed or shipped. Orders awaiting payment can be shipped too.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Roasting, Packed, Shipped] }
+      responses:
+        "200":
+          description: The updated order.
+          content:
+            application/json:
+              schema: { type: object, properties: { order: { $ref: "#/components/schemas/Order" } } }
+        "400": { description: Unknown status. }
+        "404": { description: No such order. }
+  /invoices:
+    get:
+      operationId: listInvoices
+      summary: Lists every invoice, newest first.
+      responses:
+        "200":
+          description: All invoices.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoices: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
+  /invoices/{id}/remind:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "Like INV-0370" }
+    post:
+      operationId: sendInvoiceReminder
+      summary: Emails the café a payment reminder for an invoice.
+      responses:
+        "200":
+          description: Reminder sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoice: { $ref: "#/components/schemas/Invoice" }
+                  sentTo: { type: string, format: email }
+        "409": { description: The invoice is already paid. }
+  /invoices/{id}/paid:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: markInvoicePaid
+      summary: Marks an invoice paid.
+      responses:
+        "200":
+          description: The updated invoice.
+          content:
+            application/json:
+              schema: { type: object, properties: { invoice: { $ref: "#/components/schemas/Invoice" } } }
+  /inventory:
+    get:
+      operationId: listInventory
+      summary: Lists every coffee with its stock.
+      responses:
+        "200":
+          description: Coffees.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  coffees: { type: array, items: { $ref: "#/components/schemas/Coffee" } }
+  /customers:
+    get:
+      operationId: listCustomers
+      summary: Lists every café that buys from Halden.
+      responses:
+        "200":
+          description: Customers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customers: { type: array, items: { $ref: "#/components/schemas/Customer" } }
+  /roasts:
+    get:
+      operationId: listRoasts
+      summary: Kilograms roasted per day for the last 14 days.
+      responses:
+        "200":
+          description: One entry per day.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roasts:
+                    type: array
+                    items: { type: object, properties: { date: { type: string, format: date }, kg: { type: number } } }
+  /activity:
+    get:
+      operationId: listActivity
+      summary: The latest events in the roastery.
+      responses:
+        "200":
+          description: Events, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { type: object, properties: { id: { type: [string, integer] }, text: { type: string }, minutesAgo: { type: integer } } }
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, cafe, coffee, kg, total, status, placed]
+      properties:
+        id: { type: integer }
+        cafe: { type: string }
+        coffee: { type: string }
+        kg: { type: number }
+        total: { type: number, description: GBP }
+        status: { type: string, enum: [Roasting, Packed, Shipped, Awaiting payment] }
+        placed: { type: string, format: date }
+    Invoice:
+      type: object
+      required: [id, cafe, order, issued, due, amount, status]
+      properties:
+        id: { type: string, description: Like INV-0370 }
+        cafe: { type: string }
+        order: { type: integer, description: The order id }
+        issued: { type: string, format: date }
+        due: { type: string, format: date }
+        amount: { type: number, description: GBP }
+        status: { type: string, enum: [Paid, Due, Overdue] }
+    Coffee:
+      type: object
+      properties:
+        sku: { type: string }
+        name: { type: string }
+        origin: { type: string }
+        process: { type: string }
+        roast: { type: string }
+        roastedKg: { type: number }
+        greenKg: { type: number }
+        pricePerKg: { type: number }
+    Customer:
+      type: object
+      properties:
+        name: { type: string }
+        contact: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        city: { type: string }
+        since: { type: integer }
+        orders: { type: integer }
+        lastOrder: { type: string, format: date }
+        lifetimeValue: { type: number, description: GBP }

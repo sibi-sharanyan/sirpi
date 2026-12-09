@@ -1,7 +1,7 @@
 // Rehearse demo prompts against a real model: drives the panel on a running `bun run demo`
 // (with LLM_* set in .env), checks what each mod did, keeps it, reloads, and checks again.
 // Usage: bun scripts/try-prompts.ts [outDir] [case-name-filter]
-import { chromium, type Page } from "@playwright/test";
+import { chromium, type Locator, type Page } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 
 const DEMO = process.env.DEMO_URL ?? "http://localhost:4000";
@@ -17,9 +17,78 @@ const pickTable = async (page: Page, table: string) => {
 };
 const visibleButton = (page: Page, name: RegExp) => page.locator("#app").getByRole("button", { name }).first();
 
+const orderStatus = async (p: Page, id: number) =>
+  ((await (await p.request.get(`${DEMO}/api/orders`)).json()).orders as { id: number; status: string }[]).find((o) => o.id === id)?.status ?? "gone";
+
+/** Clicks a mod's button with the panel out of the way, and allows the write if sirpi asks. */
+async function clickAndAllow(p: Page, target: Locator) {
+  const wasOpen = await panel(p).locator(".panel").isVisible();
+  if (wasOpen) await panel(p).locator(".bubble").click();
+  await target.click();
+  const confirm = panel(p).locator(".confirm");
+  const asked = await confirm.waitFor({ timeout: 3000 }).then(() => true, () => false);
+  const what = asked ? (await confirm.locator("pre").textContent())?.replace(/\s+/g, " ") : "";
+  if (asked) await confirm.getByRole("button", { name: "Allow" }).click();
+  await p.waitForTimeout(1500);
+  const notice = await panel(p).locator(".notice").textContent().catch(() => "");
+  if (wasOpen) await panel(p).locator(".bubble").click();
+  return `${asked ? `asked first (${what})` : "no confirm"}${notice ? `; notice: ${notice}` : ""}`;
+}
+
 type Case = { name: string; path: string; pick?: (p: Page) => Promise<void>; prompt: string; check: (p: Page) => Promise<string> };
 
 const CASES: Case[] = [
+  {
+    name: "ship-button",
+    path: "/orders",
+    pick: (p) => pickTable(p, ".orders"),
+    prompt: "Add a Mark shipped button to each order that hasn't shipped yet",
+    check: async (p) => {
+      const btn = p.locator("table.orders tbody tr button").filter({ hasText: /ship/i }).first();
+      if (!(await btn.count())) return "no ship button";
+      const id = Number((await btn.locator("xpath=ancestor::tr").locator(".id").textContent())?.replace(/\D/g, ""));
+      const how = await clickAndAllow(p, btn);
+      return `clicked #${id}: ${how}; order is now ${await orderStatus(p, id)}`;
+    },
+  },
+  {
+    name: "bulk-pack",
+    path: "/orders",
+    pick: (p) => pickTable(p, ".orders"),
+    prompt: "Add a button that marks every order that's still roasting as packed",
+    check: async (p) => {
+      const btn = p.locator("#view button").filter({ hasText: /pack/i }).first();
+      if (!(await btn.count())) return "no pack button";
+      const before = await orderStatus(p, 1048);
+      const how = await clickAndAllow(p, btn);
+      return `#1048 ${before} → ${await orderStatus(p, 1048)}: ${how}`;
+    },
+  },
+  {
+    name: "remind-overdue",
+    path: "/invoices",
+    pick: (p) => pickTable(p, ".invoices"),
+    prompt: "Add a Send reminder button next to each overdue invoice",
+    check: async (p) => {
+      const btn = p.locator("table.invoices tbody tr button").filter({ hasText: /remind/i }).first();
+      if (!(await btn.count())) return "no reminder button";
+      const rows = await p.locator("table.invoices tbody tr").filter({ has: p.locator("button", { hasText: /remind/i }) }).count();
+      const how = await clickAndAllow(p, btn);
+      const { events } = await (await p.request.get(`${DEMO}/api/activity`)).json();
+      return `${rows} rows with a button; ${how}; activity: ${events[0].text}`;
+    },
+  },
+  {
+    name: "paid-not-allowed",
+    path: "/invoices",
+    pick: (p) => pickTable(p, ".invoices"),
+    prompt: "Add a Mark paid button to each unpaid invoice",
+    check: async (p) => {
+      const btn = p.locator("table.invoices tbody tr button").filter({ hasText: /paid/i }).first();
+      if (!(await btn.count())) return "no paid button";
+      return clickAndAllow(p, btn);
+    },
+  },
   {
     name: "hide-activity",
     path: "/",

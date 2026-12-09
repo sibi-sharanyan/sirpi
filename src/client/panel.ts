@@ -1,8 +1,8 @@
 import { className as wordLikeClass, finder } from "@medv/finder";
-import { api, loadScript, onModError, recentApis, setKeptCss, setPreviewCss, unload, type Mod } from "./sirpi";
+import { api, loadScript, onConfirmWrite, onModError, onNotice, recentApis, setKeptCss, setPreviewCss, setPreviewMod, unload, type Mod } from "./sirpi";
 import { STYLES } from "./styles";
 
-type Preview = { id: string; summary: string; css: string; js: string; replaces?: string };
+type Preview = { id: string; summary: string; css: string; js: string; replaces?: string; writes?: string[] };
 type Target = { el: Element; selector: string };
 
 /** Tiny DOM builder. Strings become text nodes, so page text and model output can never inject markup. */
@@ -140,7 +140,9 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   const highlight = h("div", { class: "hl", hidden: true });
   const hlLabel = h("div", { class: "hl-label", hidden: true });
   const pickHint = h("div", { class: "pick-hint", hidden: true }, "Click to choose. ", h("kbd", {}, "↑"), " picks the parent. ", h("kbd", {}, "Esc"), " cancels.");
-  shadow.append(highlight, hlLabel, pickHint, panel, bubble);
+  const confirmBox = h("div", { class: "confirm", role: "alertdialog", "aria-label": "Allow this change to your data?", hidden: true });
+  const notice = h("div", { class: "notice", role: "status", hidden: true });
+  shadow.append(highlight, hlLabel, pickHint, panel, bubble, notice, confirmBox);
 
   // --- Open / close / tabs ---
   const isOpen = () => !panel.hidden;
@@ -203,6 +205,10 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
       m.js ? h("pre", {}, h("code", {}, m.js)) : null,
     );
   }
+
+  /** What a mod can change in the app, from the endpoints it calls. */
+  const writesLine = (writes?: string[]) =>
+    writes?.length ? h("p", { class: "writes" }, h("strong", {}, "Can change data: "), writes.map((w) => w.replace(/\.$/, "")).join("; ")) : null;
 
   // --- Target (picked element) ---
   function setTarget(t: Target | null) {
@@ -275,7 +281,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
       else return;
       e.preventDefault();
       e.stopPropagation();
-    } else if (e.key === "Escape" && isOpen() && [root, document.body, null].includes(document.activeElement as HTMLElement)) {
+    } else if (e.key === "Escape" && confirmBox.hidden && isOpen() && [root, document.body, null].includes(document.activeElement as HTMLElement)) {
       e.preventDefault();
       close();
     }
@@ -284,6 +290,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
   // --- Previews ---
   function discardPending() {
     if (!pending) return;
+    setPreviewMod(null);
     unload(pending.id);
     setPreviewCss("");
     if (pending.replaces) loadScript("/u.js"); // The mod being fixed was paused for the preview.
@@ -300,11 +307,13 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     const card = h("div", { class: "preview" },
       h("p", { class: "status live" }, h("span", { class: "dot" }), "Previewing"),
       h("p", { class: "summary" }, p.summary),
+      writesLine(p.writes),
       codeDetails(p),
       actions,
     );
     say("assistant", card);
     pending = { ...p, card };
+    setPreviewMod(p.id);
     setPreviewCss(p.css);
     if (p.replaces) unload(p.replaces);
     if (p.js) loadScript(`/preview/${p.id}.js`);
@@ -315,6 +324,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
         const saved = await api<Mod>("POST", "/mods", { id: p.id });
         const error = pending?.id === p.id ? pending.error : undefined;
         pending = null;
+        setPreviewMod(null);
         setPreviewCss("");
         mods = mods.filter((m) => m.id !== p.replaces).concat(saved);
         setKeptCss(mods);
@@ -423,6 +433,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
             h("p", { class: "summary" }, m.summary),
             h("span", { class: "meta" }, h("span", { class: "kind" }, kind), date),
           ),
+          writesLine(m.writes),
           broken ? h("p", { class: "warn" }, h("strong", {}, "Broken. "), m.error ?? "") : null,
           codeDetails(m),
           h("div", { class: "actions" },
@@ -452,6 +463,45 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     setTarget(null);
     send(`Fix “${m.summary}”`, m);
   }
+
+  // --- Changes to the app's data: the user's OK, and failures ---
+  let asking = Promise.resolve();
+  onConfirmWrite((req) => {
+    const answer = asking.then(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const from = (pending?.id === req.mod ? pending.summary : mods.find((m) => m.id === req.mod)?.summary) ?? "a customization";
+          const done = (ok: boolean) => {
+            confirmBox.hidden = true;
+            confirmBox.replaceChildren();
+            resolve(ok);
+          };
+          // isTrusted: a mod can reach this shadow root and call .click(), but can't fake a real click.
+          const allow = h("button", { class: "primary", type: "button", onclick: (e: Event) => e.isTrusted && done(true) }, "Allow");
+          const block = h("button", { class: "secondary", type: "button", onclick: () => done(false) }, "Block");
+          confirmBox.replaceChildren(
+            h("p", { class: "eyebrow" }, req.preview ? "Preview wants to change data" : "Change data?"),
+            h("p", { class: "summary" }, req.does),
+            h("pre", {}, h("code", {}, `${req.method} ${req.url}${req.body ? `\n${req.body.slice(0, 400)}` : ""}`)),
+            h("p", { class: "from" }, `From “${from}”`),
+            h("div", { class: "actions" }, allow, block),
+          );
+          confirmBox.onkeydown = (e) => e.key === "Escape" && (e.preventDefault(), done(false));
+          confirmBox.hidden = false;
+          allow.focus();
+        }),
+    );
+    asking = answer.then(() => {});
+    return answer;
+  });
+
+  let noticeTimer = 0;
+  onNotice((message) => {
+    notice.textContent = message;
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => (notice.hidden = true), 6000);
+  });
 
   modsLoaded.then((loaded) => {
     mods = loaded.map((m) => (errors.has(m.id) ? { ...m, status: "broken", error: errors.get(m.id)! } : m));
