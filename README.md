@@ -4,7 +4,7 @@
 
 Let each user of your web app reshape it for themselves. They point at part of the page, say what they want, and keep the change.
 
-[![Watch the 52-second demo](docs/sirpi-demo-poster.jpg)](docs/sirpi-demo.mp4)
+[![Watch the demo](docs/sirpi-demo-poster.jpg)](docs/sirpi-demo.mp4)
 
 You add one `<script>` tag. Each user gets a small chat panel. They say "hide this", "make this table denser" or "add a button that exports this table to CSV". An LLM turns that into a **mod** (CSS, and JS if you allow it). The user previews it, then keeps or undoes it. Kept mods apply only to that user, on every page load.
 
