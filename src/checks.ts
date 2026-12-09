@@ -11,57 +11,53 @@ export function verifyUser(secret: string, user: string | null, hash: string | n
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// A refused mod has two messages. The detail goes to the model (so it can retry) and to the server log. The user only
-// sees the plain reason for its kind: the exact rules stay private, so a refusal doesn't teach anyone how to get around them.
-export type Kind = "outside" | "private" | "code" | "data" | "styleOnly" | "broken";
-export type Problem = { kind: Kind; detail: string };
+// A refused mod has two messages. The detail goes to the model (so it can retry) and to the server log. The user gets a
+// friendly line that names no rule, so a refusal doesn't teach anyone how to get around the checks.
+export type Problem = { kind: "unsafe" | "styleOnly" | "broken"; detail: string };
 
-const REASONS: Record<Kind, string> = {
-  outside: "It would load or send something outside this app.",
-  private: "It would read private information, like cookies or what you type.",
-  code: "It would run code in a way this app doesn't allow.",
-  data: "It would change the app's data in a way the app doesn't allow.",
-  styleOnly: "This app only allows style changes, like hiding, moving or restyling things.",
-  broken: "Try describing it another way.",
+const SAY: Record<Problem["kind"], string> = {
+  unsafe: "Changes here have a few limits that keep your data safe. Try asking for something a little different.",
+  styleOnly: "This app only lets you change how things look, like hiding, moving or restyling them.",
+  broken: "I couldn't get it to work. Try describing it another way.",
 };
-/** What the user is told when a mod is refused. Never the rule itself. */
-export const refusal = (p: Problem | null) => REASONS[p?.kind ?? "broken"];
+/** What the user is told when a mod is refused. */
+export const refusal = (p: Problem | null) => SAY[p?.kind ?? "broken"];
 
-type Rule = [RegExp, Kind, string];
+type Rule = [RegExp, string];
 
 const CSS_RULES: Rule[] = [
-  [/\\/, "outside", "CSS escapes (\\) aren't allowed: they can hide url( and other loads."],
-  [/url\(/, "outside", "CSS can't use url( because it can load outside resources and leak page data."],
-  [/image-set\(/, "outside", "CSS can't use image-set( because it can load outside resources."],
-  [/@import/, "outside", "CSS can't use @import."],
-  [/@font-face/, "outside", "CSS can't use @font-face."],
-  [/\[\s*([\w*-]*\|)?\s*value\b/, "private", "CSS can't select on [value] attributes (that can leak what the user types)."],
+  [/\\/, "CSS escapes (\\) aren't allowed: they can hide url( and other loads."],
+  [/url\(/, "CSS can't use url( because it can load outside resources and leak page data."],
+  [/image-set\(/, "CSS can't use image-set( because it can load outside resources."],
+  [/@import/, "CSS can't use @import."],
+  [/@font-face/, "CSS can't use @font-face."],
+  [/\[\s*([\w*-]*\|)?\s*value\b/, "CSS can't select on [value] attributes (that can leak what the user types)."],
 ];
 
 export function checkCss(css: string): Problem | null {
   const raw = css.toLowerCase();
   // Check with and without comments: "/*" inside a string isn't a comment, and a comment can split a token.
   const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const [re, kind, detail] of CSS_RULES) if (re.test(raw) || re.test(stripped)) return { kind, detail };
+  for (const [re, detail] of CSS_RULES) if (re.test(raw) || re.test(stripped)) return { kind: "unsafe", detail };
   return null;
 }
 
 const NETWORK = "JS must use sirpi.fetch (to read) or sirpi.call (for the app's API) for network requests.";
 
 const JS_RULES: Rule[] = [
-  [/\beval\b/, "code", "JS can't use eval."],
-  [/\bFunction\s*\(/, "code", "JS can't use new Function."],
-  [/\bimport\s*\(/, "code", "JS can't use import()."],
-  [/\\(x|u|\/)/, "code", "JS can't use \\x, \\u or \\/ escapes."],
-  [/document[^;]{0,40}(?<![\w-])cookie(?![\w-])|(?<![\w-])cookie(?![\w-])[^;]{0,40}document/, "private", "JS can't read or write document.cookie."],
-  [/\b(localStorage|sessionStorage)\b/, "private", "JS can't use localStorage or sessionStorage."],
-  [/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/, "outside", NETWORK],
-  [/(?<!sirpi\s*\.\s*)\bfetch\b/, "code", NETWORK],
-  [/\bsirpi\s*\.\s*fetch\s*\([^)]*\bmethod\s*:\s*["'`](?!(GET|HEAD)["'`])/i, "data", "sirpi.fetch only reads. To change data, use sirpi.call with one of the app's endpoints."],
-  [/\.\s*(submit|requestSubmit)\s*\(|<form\b|createElement\s*\(\s*["'`]form\b/i, "data", "JS can't create or submit forms. Use sirpi.call to change data."],
-  [/sirpiHeaders|__sirpi/, "code", "JS can't use sirpi's internals."],
-  [/\blocation\s*\.\s*reload\b/, "code", "JS can't reload the page (that would end the preview). Update the elements that changed instead."],
-  [/['"`]\/\/[\w-]/, "outside", "JS can't use protocol-relative URLs."],
+  [/\beval\b/, "JS can't use eval."],
+  [/\bFunction\s*\(/, "JS can't use new Function."],
+  [/\bimport\s*\(/, "JS can't use import()."],
+  [/\\(x|u|\/)/, "JS can't use \\x, \\u or \\/ escapes."],
+  [/document[^;]{0,40}(?<![\w-])cookie(?![\w-])|(?<![\w-])cookie(?![\w-])[^;]{0,40}document/, "JS can't read or write document.cookie."],
+  [/\b(localStorage|sessionStorage)\b/, "JS can't use localStorage or sessionStorage."],
+  [/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/, NETWORK],
+  [/(?<!sirpi\s*\.\s*)\bfetch\b/, NETWORK],
+  [/\bsirpi\s*\.\s*fetch\s*\([^)]*\bmethod\s*:\s*["'`](?!(GET|HEAD)["'`])/i, "sirpi.fetch only reads. To change data, use sirpi.call with one of the app's endpoints."],
+  [/\.\s*(submit|requestSubmit)\s*\(|<form\b|createElement\s*\(\s*["'`]form\b/i, "JS can't create or submit forms. Use sirpi.call to change data."],
+  [/sirpiHeaders|__sirpi/, "JS can't use sirpi's internals."],
+  [/\blocation\s*\.\s*reload\b/, "JS can't reload the page (that would end the preview). Update the elements that changed instead."],
+  [/['"`]\/\/[\w-]/, "JS can't use protocol-relative URLs."],
 ];
 
 const transpiler = new Bun.Transpiler({ loader: "js" });
@@ -72,16 +68,16 @@ export function checkJs(js: string, hostOrigin: string, api: AppApi | null = nul
   } catch (e) {
     return { kind: "broken", detail: `JS has a syntax error: ${(e as Error).message}` };
   }
-  for (const [re, kind, detail] of JS_RULES) if (re.test(js)) return { kind, detail };
+  for (const [re, detail] of JS_RULES) if (re.test(js)) return { kind: "unsafe", detail };
   for (const [url] of js.matchAll(/\b(?:https?|wss?):\/\/[^\s'"`<>)\\]+/gi)) {
     let origin = "";
     try {
       origin = new URL(url).origin;
     } catch {}
-    if (origin !== hostOrigin) return { kind: "outside", detail: `JS can't talk to ${url}; only ${hostOrigin} is allowed.` };
+    if (origin !== hostOrigin) return { kind: "unsafe", detail: `JS can't talk to ${url}; only ${hostOrigin} is allowed.` };
   }
   // Every sirpi.call names its endpoint as a plain string, so what a mod can change is known before it runs.
-  const data = (detail: string): Problem => ({ kind: "data", detail });
+  const data = (detail: string): Problem => ({ kind: "unsafe", detail });
   for (const m of js.matchAll(/\bsirpi\s*\.\s*call\b(\s*\(\s*(?:(["'`])([^"'`$\\]*)\2)?)?/g)) {
     if (!api) return data("This app hasn't shared its API with sirpi, so sirpi.call isn't available. Use sirpi.fetch to read.");
     if (!m[1]) return data('Call sirpi.call directly, like sirpi.call("GET /api/orders").');

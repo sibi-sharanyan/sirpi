@@ -1,9 +1,10 @@
 // Captures the real product states the film is cut from: sirpi on the Halden demo, driven by a real model.
-// Needs `bun run demo` running with LLM_* set in .env. Usage (from the repo root): bun video/capture.ts
+// Needs `bun run demo` running with LLM_* set in .env. Usage (from the repo root): bun video/capture.ts [mode]
+// DEMO_URL points it at another demo, e.g. a throwaway one with its own SIRPI_DB.
 import { chromium, type Page } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 
-const DEMO = "http://localhost:4000";
+const DEMO = process.env.DEMO_URL ?? "http://localhost:4000";
 const OUT = new URL("./assets/capture/", import.meta.url).pathname;
 await mkdir(OUT, { recursive: true });
 
@@ -150,6 +151,51 @@ if (MODE === "reject") {
   await shot(r.page, "reject");
   await box(r.page, "rejectMsg", "#sirpi-root .msg.error");
   texts.reject = (await panel(r.page).locator(".msg.error").textContent()) ?? "";
+}
+
+// 4b. A customization that calls the app's own API: Bob's Mark shipped button, from a real model reading the demo's
+// OpenAPI spec. Run against a fresh demo, so order #1047 is still Packed.
+if (MODE === "api") {
+  const b = await session("bob");
+  await b.go("/orders");
+  await rest(b.page);
+  await shot(b.page, "api-before");
+  await panel(b.page).locator(".bubble").click();
+  await pickTable(b.page, "table.orders");
+  await b.page.keyboard.press("Enter");
+  await b.page.waitForTimeout(400);
+  texts.apiPrompt = "Add a Mark shipped button to each order that hasn't shipped yet";
+  await ask(b.page, texts.apiPrompt);
+  await rest(b.page);
+  await shot(b.page, "api-preview");
+  await box(b.page, "apiCard", "#sirpi-root .preview");
+  await box(b.page, "apiWrites", "#sirpi-root .preview .writes");
+  texts.apiSummary = (await panel(b.page).locator(".preview .summary").textContent()) ?? "";
+  texts.apiWrites = (await panel(b.page).locator(".preview .writes").textContent()) ?? "";
+  texts.apiCode = (await panel(b.page).locator(".preview pre").allTextContents()).join("\n---\n");
+  await panel(b.page).locator(".bubble").click(); // Close the panel so the table's new buttons show.
+  const row = b.page.locator("table.orders tbody tr", { hasText: "#1047" });
+  const btn = row.locator("button.sirpi-btn").first();
+  await btn.waitFor();
+  await rest(b.page);
+  await b.page.waitForTimeout(400);
+  await shot(b.page, "api-buttons");
+  boxes.apiBtn = (await btn.boundingBox())!;
+  boxes.apiPill = (await row.locator(".pill").boundingBox())!;
+  await btn.click();
+  await panel(b.page).locator(".confirm").waitFor();
+  await rest(b.page);
+  await b.page.waitForTimeout(400);
+  await shot(b.page, "api-confirm");
+  await box(b.page, "confirmCard", "#sirpi-root .confirm");
+  await box(b.page, "allowBtn", "#sirpi-root .confirm .primary");
+  texts.apiCall = (await panel(b.page).locator(".confirm pre").textContent()) ?? "";
+  await panel(b.page).locator(".confirm .primary").click();
+  await row.locator(".pill", { hasText: "Shipped" }).waitFor({ timeout: 10_000 });
+  await rest(b.page);
+  await b.page.waitForTimeout(600);
+  await shot(b.page, "api-done");
+  boxes.apiPillDone = (await row.locator(".pill").boundingBox())!;
 }
 
 // 5. The app before sirpi is installed: same pages with the sirpi layer hidden (run after clearing Alice's mods).

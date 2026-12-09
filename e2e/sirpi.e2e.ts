@@ -136,14 +136,14 @@ test("a bad hash gets 401", async ({ request }) => {
   expect((await request.get(`${SIRPI}/u.js?user=alice&hash=nope`)).status()).toBe(401);
 });
 
-test("mods using url( or document.cookie are refused with a plain reason, not the rule", async ({ page }) => {
+test("mods using url( or document.cookie are refused with a friendly line, not the rule", async ({ page }) => {
   await page.goto(`/?as=${uid("u")}`);
   await openPanel(page);
   await pick(page, page.locator(".activity"));
   await ask(page, "give this a background image");
-  await expect(panel(page).locator(".msg.error")).toHaveText("Couldn't make that change. It would load or send something outside this app.");
+  await expect(panel(page).locator(".msg.error")).toHaveText("Sorry, I can't make that change. Changes here have a few limits that keep your data safe. Try asking for something a little different.");
   await ask(page, "show me my cookie");
-  await expect(panel(page).locator(".msg.error").last()).toHaveText("Couldn't make that change. It would read private information, like cookies or what you type.");
+  await expect(panel(page).locator(".msg.error").last()).toHaveText("Sorry, I can't make that change. Changes here have a few limits that keep your data safe. Try asking for something a little different.");
   await expect(panel(page).locator(".preview")).toHaveCount(0);
 });
 

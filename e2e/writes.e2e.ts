@@ -62,7 +62,7 @@ test("an endpoint the app didn't allow is refused before it runs", async ({ page
   await panel(page).locator(".bubble").click();
   await panel(page).locator("textarea").fill("add a button that marks invoices paid");
   await panel(page).locator("textarea").press("Enter");
-  await expect(panel(page).locator(".msg.error")).toHaveText("Couldn't make that change. It would change the app's data in a way the app doesn't allow.");
+  await expect(panel(page).locator(".msg.error")).toHaveText("Sorry, I can't make that change. Changes here have a few limits that keep your data safe. Try asking for something a little different.");
   await expect(panel(page).locator(".preview")).toHaveCount(0);
 });
 

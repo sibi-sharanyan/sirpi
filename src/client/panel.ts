@@ -410,7 +410,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
       }
     } catch (e) {
       working.remove();
-      say("error", h("strong", {}, "Couldn't make that change. "), (e as Error).message);
+      say("error", h("strong", {}, "Sorry, I can't make that change. "), (e as Error).message);
     } finally {
       busy = false;
       sendBtn.disabled = false;
