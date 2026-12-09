@@ -27,6 +27,11 @@
 - **`sirpi.fetch` became GET-only,** and mods can no longer call the page's own `fetch`, build or submit forms, or `location.reload()` (it ended previews: Haiku did it after a bulk update). Before this, any mod could write to the app.
 - **Auth headers come from `window.sirpiHeaders()`,** called per request. It covers CSRF tokens (meta tag or cookie) and bearer tokens, and works under strict CSP because the host defines it in its own script. Mods can't reference it.
 - **The demo checks a CSRF token on writes** and polls the current page's data every 3 s, re-rendering only when it changed, so changes made by a customization show up.
+- **What a customization can't do is spelled out in the system prompt, per site.** JS on or off and the OpenAPI spec change the list (with no spec, every write is out of reach). A `request_feature` tool sits beside `save_mod` and `ask_user`: the model says why in plain words, writes the request for the developers, and can offer something it can build instead. When a mod fails the checks, the retry message also offers `request_feature`, so a request that only breaks the rules ends as a feature request rather than an error.
+- **The user sends the feature request, not sirpi.** The card shows exactly what the team will get, and one click sends it. "No thanks" sends nothing. Owners only get requests users meant to send, and nothing typed in passing leaves the panel. "Try instead" fills the input rather than sending, so the user can adjust it.
+- **Offered requests live in memory like previews; sent ones go to SQLite and the optional webhook.** There's no owner UI: the table and the webhook are the interface.
+- **`data-app` on the script tag names the team** in the card ("Sent to the Halden team"). Without it, sirpi says "the app's team".
+- **The prompt says `sirpi.fetch` returns a Response.** Haiku once treated it as JSON, like `sirpi.call`, and a "Mark shipped" mod never showed its buttons.
 - **No extra runtime dependencies** beyond `zod` and `@medv/finder`.
 - **Playwright runs under `bunx --bun playwright test` without problems,** so no fallback was needed. `@playwright/test` 1.65 needed Chromium build 1255 (`bunx playwright install chromium`).
 
@@ -36,6 +41,7 @@
 - Recording `XMLHttpRequest` calls. Only `fetch` is recorded, and only `application/json` (or `+json`) responses under 1 MB.
 - Saving chat history. It lives in the panel and resets on reload.
 - Broken detection for CSS mods. Only JS mods (thrown errors, or `sirpi.on` selectors that never match) are marked broken.
+- An owner UI for feature requests: browsing, merging duplicates, replying to the user. Each send is its own row.
 - Per-user or per-role write permissions. Every user gets the same `SIRPI_WRITES`; the app's own authorization still applies to each call.
 - Re-reading a spec URL while running. It's fetched at startup (retrying for 30 s while the app starts); restart sirpi to pick up changes.
 - Non-JSON request bodies, header and cookie parameters, and choosing which reads to show when a spec is too big for the prompt (it shows them in spec order).

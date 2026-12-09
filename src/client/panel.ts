@@ -1,8 +1,9 @@
 import { className as wordLikeClass, finder } from "@medv/finder";
-import { api, loadScript, onConfirmWrite, onModError, onNotice, recentApis, setKeptCss, setPreviewCss, setPreviewMod, unload, type Mod } from "./sirpi";
+import { api, APP_NAME, loadScript, onConfirmWrite, onModError, onNotice, recentApis, setKeptCss, setPreviewCss, setPreviewMod, unload, type Mod } from "./sirpi";
 import { STYLES } from "./styles";
 
 type Preview = { id: string; summary: string; css: string; js: string; replaces?: string; writes?: string[] };
+type Offer = { id: string; why: string; title: string; details: string; instead?: string };
 type Target = { el: Element; selector: string };
 
 /** Tiny DOM builder. Strings become text nodes, so page text and model output can never inject markup. */
@@ -341,6 +342,41 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     keepBtn.focus();
   }
 
+  // --- Feature requests: what sirpi can't build, offered to the app's team ---
+  const team = APP_NAME ? `the ${APP_NAME} team` : "the app's team";
+  function showOffer(o: Offer) {
+    const requestBtn = h("button", { class: "primary", type: "button" }, "Request this feature");
+    const skipBtn = h("button", { class: "secondary", type: "button" }, "No thanks");
+    const actions = h("div", { class: "actions" }, requestBtn, skipBtn);
+    const tryInstead = (text: string) => () => ((input.value = text), autoGrow(), input.focus());
+    say("assistant",
+      h("div", { class: "offer" },
+        h("p", { class: "eyebrow" }, "Can't build this here"),
+        h("p", { class: "why" }, o.why),
+        h("div", { class: "ticket" },
+          h("p", { class: "label" }, `Feature request for ${team}`),
+          h("p", { class: "summary" }, o.title),
+          h("p", { class: "details" }, o.details),
+        ),
+        actions,
+        o.instead ? h("button", { class: "example instead", type: "button", onclick: tryInstead(o.instead) }, `Try instead: ${o.instead}`) : null,
+      ),
+    );
+    requestBtn.addEventListener("click", async () => {
+      requestBtn.disabled = skipBtn.disabled = true;
+      try {
+        await api("POST", "/requests", { id: o.id });
+        actions.replaceWith(h("p", { class: "status kept" }, `Sent to ${team}.`));
+        input.focus();
+      } catch (e) {
+        requestBtn.disabled = skipBtn.disabled = false;
+        say("error", (e as Error).message);
+      }
+    });
+    skipBtn.addEventListener("click", () => (actions.replaceWith(h("p", { class: "status" }, "Not sent.")), input.focus()));
+    requestBtn.focus();
+  }
+
   // --- Send ---
   async function send(prompt: string, fix?: Mod) {
     if (busy || !prompt.trim()) return;
@@ -350,7 +386,7 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
     say("user", target && !fix ? h("code", { class: "on" }, target.selector) : null, prompt);
     const working = say("assistant", h("span", { class: "working" }, "Working", h("i", {}), h("i", {}), h("i", {})));
     try {
-      const res = await api<{ reply?: string; preview?: Preview }>("POST", "/chat", {
+      const res = await api<{ reply?: string; preview?: Preview; request?: Offer }>("POST", "/chat", {
         prompt,
         selector: target && !fix ? target.selector : undefined,
         snapshot: snapshot(fix ? null : t).slice(0, 8000),
@@ -364,6 +400,9 @@ export function mountPanel(modsLoaded: Promise<Mod[]>) {
       if (res.reply) {
         say("assistant", res.reply);
         history.push({ role: "assistant", text: res.reply });
+      } else if (res.request) {
+        showOffer(res.request);
+        history.push({ role: "assistant", text: `I can't build that as a customization: ${res.request.why} I offered to send a feature request: ${res.request.title}` });
       } else if (res.preview) {
         showPreview(res.preview);
         const p = res.preview;

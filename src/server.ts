@@ -18,6 +18,8 @@ const WRITES = (env.SIRPI_WRITES ?? "").split(",").map((w) => w.trim()).filter(B
 if (WRITES.length && !env.SIRPI_OPENAPI) throw new Error("SIRPI_WRITES needs SIRPI_OPENAPI. See README.md.");
 const API = env.SIRPI_OPENAPI ? await loadApi(env.SIRPI_OPENAPI, WRITES, HOST_ORIGIN) : null;
 const opts = { jsOn: JS_ON, hostOrigin: HOST_ORIGIN, api: API };
+const WEBHOOK = env.SIRPI_REQUESTS_WEBHOOK;
+if (WEBHOOK && !URL.canParse(WEBHOOK)) throw new Error("SIRPI_REQUESTS_WEBHOOK must be a URL. See README.md.");
 // Recorded calls the spec already describes aren't worth sending again.
 const specified = new Set(API?.endpoints.map((e) => e.key.replace(/\{[^}]+\}/g, ":id")));
 
@@ -28,6 +30,9 @@ db.run(`CREATE TABLE IF NOT EXISTS mods (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, css TEXT NOT NULL, js TEXT NOT NULL, summary TEXT NOT NULL,
   prompt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok', error TEXT, created_at INTEGER NOT NULL)`);
 db.run("CREATE INDEX IF NOT EXISTS mods_user ON mods (user_id, created_at)");
+db.run(`CREATE TABLE IF NOT EXISTS feature_requests (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, details TEXT NOT NULL, why TEXT NOT NULL,
+  prompt TEXT NOT NULL, url TEXT, created_at INTEGER NOT NULL)`);
 
 type Mod = { id: string; css: string; js: string; summary: string; prompt: string; status: string; error: string | null; created_at: number };
 const withWrites = <T extends { js: string }>(m: T) => ({ ...m, writes: modWrites(m.js, API) });
@@ -44,6 +49,24 @@ const markBroken = db.query("UPDATE mods SET status = 'broken', error = ? WHERE 
 type Preview = { user: string; css: string; js: string; summary: string; prompt: string; replaces?: string; at: number };
 const previews = new Map<string, Preview>(); // In memory: previews are short-lived and fine to lose on restart.
 const PREVIEW_TTL = 60 * 60_000;
+
+// Feature requests the model offered, until the user sends one. Sent ones go to SQLite and the webhook.
+type Offer = { user: string; title: string; details: string; why: string; prompt: string; url?: string; at: number };
+const offers = new Map<string, Offer>();
+const insertRequest = db.query(
+  "INSERT INTO feature_requests (id, user_id, title, details, why, prompt, url, created_at) VALUES ($id, $user, $title, $details, $why, $prompt, $url, $now)",
+);
+
+function sendRequest(id: string, o: Offer) {
+  insertRequest.run({ id, user: o.user, title: o.title, details: o.details, why: o.why, prompt: o.prompt, url: o.url ?? null, now: Date.now() });
+  console.log(`Feature request from ${o.user}: ${o.title}`);
+  if (!WEBHOOK) return;
+  const text = `Feature request from ${o.user}: ${o.title}\n${o.details}\nThey asked: “${o.prompt}”${o.url ? ` on ${o.url}` : ""}`;
+  const request = { id, user: o.user, title: o.title, details: o.details, why: o.why, prompt: o.prompt, url: o.url };
+  fetch(WEBHOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, request }), signal: AbortSignal.timeout(10_000) })
+    .then((r) => r.ok || console.warn(`SIRPI_REQUESTS_WEBHOOK answered ${r.status}`))
+    .catch((e) => console.warn(`SIRPI_REQUESTS_WEBHOOK failed: ${e.message}`));
+}
 
 const cors = {
   "access-control-allow-origin": HOST_ORIGIN,
@@ -127,6 +150,18 @@ const server = Bun.serve({
     // The endpoints mods may call with sirpi.call, so the runtime can check calls and word its confirmations.
     "/endpoints": { GET: authed(() => json({ endpoints: API?.endpoints ?? [] })) },
 
+    // The user chose to send a feature request the model offered.
+    "/requests": {
+      POST: authed(async (req, user) => {
+        const { id } = z.object({ id: z.string() }).parse(await req.json());
+        const o = offers.get(id);
+        if (!o || o.user !== user) return json({ error: "That request expired. Ask again." }, 404);
+        offers.delete(id);
+        sendRequest(id, o);
+        return json({ ok: true });
+      }),
+    },
+
     "/errors": {
       POST: authed(async (req, user) => {
         const { id, message } = z.object({ id: z.string(), message: z.string() }).parse(await req.json());
@@ -156,8 +191,13 @@ const server = Bun.serve({
         if (result.kind === "error") return json({ error: result.message }, 422);
         if (result.kind === "reply") return json({ reply: result.text });
         const now = Date.now();
-        for (const [k, p] of previews) if (now - p.at > PREVIEW_TTL) previews.delete(k);
+        for (const map of [previews, offers]) for (const [k, p] of map) if (now - p.at > PREVIEW_TTL) map.delete(k);
         const id = crypto.randomUUID();
+        if (result.kind === "request") {
+          const { why, title, details, instead } = result;
+          offers.set(id, { user, why, title, details, prompt: body.prompt, url: body.url, at: now });
+          return json({ request: { id, why, title, details, instead } });
+        }
         const { summary, css, js } = result;
         previews.set(id, { user, summary, css, js, prompt: body.prompt, replaces: body.fix, at: now });
         return json({ preview: withWrites({ id, summary, css, js, replaces: body.fix }) });

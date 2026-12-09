@@ -10,8 +10,17 @@ const ModOutput = z
 
 const AskOutput = z.object({ question: z.string().min(1).max(1000) });
 
+const RequestOutput = z.object({
+  why: z.string().min(1).max(400),
+  title: z.string().min(1).max(120),
+  details: z.string().min(1).max(1000),
+  instead: z.string().max(300).optional(),
+});
+export type FeatureRequest = z.infer<typeof RequestOutput>;
+
 export type AgentResult =
   | { kind: "mod"; summary: string; css: string; js: string }
+  | ({ kind: "request" } & FeatureRequest)
   | { kind: "reply"; text: string }
   | { kind: "error"; message: string };
 
@@ -36,8 +45,8 @@ It may \`return\` a cleanup function. Helper API (use it, don't reinvent it):
   Returns an off() function. Prefer this over querySelector.
 - sirpi.route(pattern, params => cleanup?) runs while location.pathname matches pattern ("/orders", "/orders/:id",
   "/admin/*"). Wrap page-specific work in it, e.g. \`return sirpi.route("/orders", () => sirpi.on("table", fn))\`.
-- sirpi.fetch(path) GETs from the app's own origin with the user's session (read-only). Use relative paths like
-  "/api/orders".${endpoints ? " Prefer sirpi.call for endpoints listed below." : " Reuse the app's existing endpoints listed under <apis>."}
+- sirpi.fetch(path) is fetch() for GETs to the app's own origin, with the user's session. It returns a Response, so
+  use \`await (await sirpi.fetch("/api/orders")).json()\`. Use relative paths.${endpoints ? " For endpoints listed below, use sirpi.call\n  instead: it returns the parsed JSON." : " Reuse the app's existing endpoints listed under <apis>."}
 - sirpi.ui.button(label, onClick) returns a small <button> styled to fit the host page. Insert it yourself.${
   endpoints
     ? `
@@ -66,13 +75,37 @@ ${endpoints}
     : ""
 }`;
 
+/** What a mod can't do on this site, so the model can tell a feature request from a customization. */
+function limits(jsOn: boolean, endpoints?: string) {
+  const changeData = !jsOn
+    ? "- change anything but the page's styling: no new buttons, toggles, totals, downloads or data (JS is off here);"
+    : endpoints
+      ? '- change the app\'s data, except through the endpoints marked "(changes data)" below;'
+      : "- change the app's data at all: mods can only read it;";
+  return `What a mod can't do. A mod is CSS${jsOn ? " and JS" : ""} that runs in this one user's browser, on this app's pages, only while
+they're open. So a mod can't:
+${changeData}
+- change what other users see, or the app's server, database, emails, notifications or permissions;
+- run while the page is closed: nothing scheduled ("every Monday"), no background alerts;
+- keep new information anywhere: notes, tags, flags or settings the user wants saved${endpoints ? " (unless an endpoint below saves them)" : ""};
+- talk to other sites or services: email, Slack, Google Sheets, webhooks, other apps;
+- show data that's neither on the page nor returned by the app's API${endpoints ? " (see <endpoints>)" : jsOn ? " (see <apis>)" : ""}.
+It can restyle, hide, move, highlight and reorder what's on the page${jsOn ? `, and add buttons, toggles, badges, totals,
+downloads and copy-to-clipboard built from the page and the API` : ""}.
+If the request needs something on that list, don't build a fake or half-working version, and don't ask the user to
+rephrase: call request_feature. Say plainly why it can't be done here, write the feature request for the app's
+developers, and offer what you can build instead if that would genuinely help.`;
+}
+
 function systemPrompt(jsOn: boolean, endpoints?: string) {
   return `You are sirpi, an assistant that customizes a web app for ONE end user. The user points at part of the page and
 asks for a change. You answer by calling save_mod with a small mod. Only this user sees it.
 
 CSS mods: plain CSS. Use the given selector (or a more robust one from the snapshot). Use !important when overriding.
 No url(), image-set(), @import, @font-face, backslash escapes, or [value] attribute selectors.
-${jsOn ? jsApi(endpoints) : "JS is disabled on this site: only CSS mods are possible. If the request needs JS, say so via ask_user."}
+${jsOn ? jsApi(endpoints) : "JS is disabled on this site: only CSS mods are possible."}
+
+${limits(jsOn, endpoints)}
 
 Keep mods minimal and targeted. Prefer CSS when CSS is enough. The "summary" is one short sentence in plain words
 describing what changed, from the user's point of view ("Hid the Activity card").
@@ -94,6 +127,24 @@ const TOOLS = [
           js: { type: "string", description: "Body of function (sirpi) { ... }" },
         },
         required: ["summary"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "request_feature",
+      description:
+        "Use when the request can't be built as a mod within sirpi's limits. The user sees why, and can send the feature request to the app's developers.",
+      parameters: {
+        type: "object",
+        properties: {
+          why: { type: "string", description: "One plain sentence for the user: why this can't be done as a customization. No jargon like 'mod' or 'endpoint'." },
+          title: { type: "string", description: "Short title for the feature request, like \"Mark invoices paid from the Invoices page\"." },
+          details: { type: "string", description: "1-3 sentences for the app's developers: what the user wants, on which page, and why it helps them." },
+          instead: { type: "string", description: "Optional: something you CAN build now that helps, written as a request the user could send, like \"Add a Send reminder button to overdue invoices\"." },
+        },
+        required: ["why", "title", "details"],
       },
     },
   },
@@ -154,6 +205,10 @@ function parseCall(call: ToolCall, check: (m: { css: string; js: string }) => st
     const q = AskOutput.safeParse(args);
     return q.success ? { kind: "reply", text: q.data.question } : z.prettifyError(q.error);
   }
+  if (call.function.name === "request_feature") {
+    const r = RequestOutput.safeParse(args);
+    return r.success ? { kind: "request", ...r.data, instead: r.data.instead?.trim() || undefined } : z.prettifyError(r.error);
+  }
   if (call.function.name !== "save_mod") return `Unknown tool ${call.function.name}.`;
   const m = ModOutput.safeParse(args);
   if (!m.success) return z.prettifyError(m.error);
@@ -181,7 +236,11 @@ export async function runAgent(
     lastError = result;
     messages.push(
       { role: "assistant", content: msg.content ?? null, tool_calls: [call] },
-      { role: "tool", tool_call_id: call.id, content: `Rejected: ${result} Call save_mod again with a fixed mod.` },
+      {
+        role: "tool",
+        tool_call_id: call.id,
+        content: `Rejected: ${result} Call save_mod again with a fixed mod, or request_feature if it can't be done within the rules.`,
+      },
     );
   }
   return { kind: "error", message: lastError };

@@ -204,3 +204,20 @@ test("works under a strict CSP (no inline styles, no eval, script-src self + sir
   });
   expect(blocked).toBe(true);
 });
+
+test("a request sirpi can't build becomes a feature request the user can send", async ({ page }) => {
+  await page.goto(`/invoices?as=${uid("u")}`);
+  await openPanel(page);
+  await ask(page, "post overdue invoices to slack every monday");
+  const offer = panel(page).locator(".offer");
+  await expect(offer.locator(".eyebrow")).toHaveText("Can't build this here");
+  await expect(offer.locator(".why")).toContainText("can't post to Slack");
+  await expect(offer.locator(".ticket .label")).toHaveText("Feature request for the Halden team");
+  await expect(offer.locator(".ticket .summary")).toHaveText("Post overdue invoices to Slack every Monday");
+  await expect(panel(page).locator(".preview")).toHaveCount(0);
+
+  await offer.getByRole("button", { name: "Request this feature" }).click();
+  await expect(offer.locator(".status")).toHaveText("Sent to the Halden team.");
+  await offer.getByRole("button", { name: "Try instead: Put overdue invoices at the top in red" }).click();
+  await expect(panel(page).locator("textarea")).toHaveValue("Put overdue invoices at the top in red");
+});

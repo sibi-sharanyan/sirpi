@@ -38,7 +38,7 @@ function page(req: Request) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Halden</title>
 <meta name="csrf-token" content="${csrfFor(user)}">
-<script src="${SIRPI_URL}/sirpi.js" data-user="${user}" data-hash="${signUser(SECRET, user)}"></script>
+<script src="${SIRPI_URL}/sirpi.js" data-user="${user}" data-hash="${signUser(SECRET, user)}" data-app="Halden"></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
 <script type="module" src="/app.js"></script>

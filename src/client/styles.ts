@@ -103,8 +103,8 @@ nav { display: flex; gap: 2px; margin-left: 6px; flex: 1; align-self: stretch; }
 .example:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Preview card and mod rows share a layout */
-.preview, .mod { display: flex; flex-direction: column; gap: 8px; }
-.preview { width: 300px; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.preview, .mod, .offer { display: flex; flex-direction: column; gap: 8px; }
+.preview, .offer { width: 300px; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .preview.done { opacity: 0.72; }
 .summary { margin: 0; font-weight: 600; font-size: 14px; line-height: 1.35; }
 .status { margin: 0; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
@@ -174,6 +174,13 @@ textarea::placeholder { color: var(--ink-2); opacity: 0.85; }
 .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); }
 .kind { padding: 0 6px; border-radius: 4px; background: var(--bg-2); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
 .mod.broken .kind { background: var(--danger-soft); color: var(--danger); }
+
+/* Feature request offer: what sirpi can't build */
+.offer p { margin: 0; }
+.ticket { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 1px dashed var(--line); border-radius: 10px; background: var(--bg-2); }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.details { font-size: 12.5px; color: var(--ink-2); }
+.instead { align-self: flex-start; text-align: left; }
 
 /* Asking before a mod changes the app's data, and telling the user when the app said no */
 .confirm {

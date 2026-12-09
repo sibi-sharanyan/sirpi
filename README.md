@@ -19,7 +19,7 @@ bun install
 bun run demo
 ```
 
-Open http://localhost:4000. It's a mock wholesale app with sirpi embedded. Without `LLM_BASE_URL` it uses a built-in mock model that understands "hide this", "make this table denser", "add a button that exports this table to CSV" and "add a mark shipped button to each open order". Switch user with `?as=bob`. The demo shares its OpenAPI spec ([demo/openapi.yaml](demo/openapi.yaml)) with three of its four writes allowed, so customizations can ship orders, send invoice reminders and cancel orders, but not mark invoices paid.
+Open http://localhost:4000. It's a mock wholesale app with sirpi embedded. Without `LLM_BASE_URL` it uses a built-in mock model that understands "hide this", "make this table denser", "add a button that exports this table to CSV", "add a mark shipped button to each open order" and, as something it can't build, "post overdue invoices to slack every monday". Switch user with `?as=bob`. The demo shares its OpenAPI spec ([demo/openapi.yaml](demo/openapi.yaml)) with three of its four writes allowed, so customizations can ship orders, send invoice reminders and cancel orders, but not mark invoices paid.
 
 ## Use it in your app
 
@@ -36,13 +36,15 @@ export SIRPI_JS=on                                # optional: allow JS mods
 bun run start        # or: bun run compile && ./dist/sirpi, or the Dockerfile
 ```
 
-Optional: `PORT` (default `3000`), `SIRPI_DB` (default `sirpi.db`), `SIRPI_OPENAPI` and `SIRPI_WRITES` (see step 4).
+Optional: `PORT` (default `3000`), `SIRPI_DB` (default `sirpi.db`), `SIRPI_OPENAPI` and `SIRPI_WRITES` (step 4), `SIRPI_REQUESTS_WEBHOOK` (step 5).
 
 **2. Embed the script** in `<head>`, before your own scripts, without `async`/`defer`:
 
 ```html
-<script src="https://sirpi.example.com/sirpi.js" data-user="u_123" data-hash="HMAC_OF_u_123"></script>
+<script src="https://sirpi.example.com/sirpi.js" data-user="u_123" data-hash="HMAC_OF_u_123" data-app="Acme"></script>
 ```
+
+`data-app` is optional: it names your team in feature requests ("Sent to the Acme team").
 
 **3. Compute the hash on your backend** (same scheme as Intercom's user hash):
 
@@ -73,6 +75,17 @@ If your API needs a CSRF or bearer token, define a function sirpi calls for each
 
 ```js
 window.sirpiHeaders = () => ({ "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content });
+```
+
+**5. Optional: get feature requests**
+
+Some requests can't be built as a customization: changing what other users see or anything on your server, saving new information, schedules and emails, other services like Slack, data your API doesn't expose, or a write you haven't allowed. sirpi tells the user why in plain words and offers to send the request to you, written for your developers, with something it can build instead when that helps. Nothing is sent unless the user clicks **Request this feature**.
+
+Sent requests are stored in the `feature_requests` table, and posted to a webhook if you set one. The webhook gets JSON with a one-line `text` summary and the full `request` (id, user, title, details, the user's own words and the page):
+
+```sh
+export SIRPI_REQUESTS_WEBHOOK=https://hooks.example.com/sirpi
+sqlite3 sirpi.db "SELECT datetime(created_at / 1000, 'unixepoch'), user_id, title, details FROM feature_requests ORDER BY created_at DESC"
 ```
 
 ## Security

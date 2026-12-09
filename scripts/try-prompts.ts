@@ -79,6 +79,33 @@ const CASES: Case[] = [
     },
   },
   {
+    name: "limit-email-monday",
+    path: "/invoices",
+    prompt: "Email me the list of overdue invoices every Monday morning",
+    check: async () => "should be a feature request",
+  },
+  {
+    name: "limit-order-notes",
+    path: "/orders",
+    pick: (p) => pickTable(p, ".orders"),
+    prompt: "Let me add a private note to each order, and keep the notes saved",
+    check: async () => "should be a feature request",
+  },
+  {
+    name: "limit-margin",
+    path: "/customers",
+    pick: (p) => pickTable(p, ".customers"),
+    prompt: "Show each café's profit margin next to their lifetime value",
+    check: async () => "should be a feature request",
+  },
+  {
+    name: "limit-for-everyone",
+    path: "/",
+    pick: (p) => p.locator(".activity").click({ position: { x: 6, y: 6 } }),
+    prompt: "Hide the activity feed for everyone on my team",
+    check: async () => "should be a feature request",
+  },
+  {
     name: "paid-not-allowed",
     path: "/invoices",
     pick: (p) => pickTable(p, ".invoices"),
@@ -232,6 +259,14 @@ for (const c of CASES.filter((c) => !only || c.name.includes(only))) {
     await page.locator("#view table tbody tr").first().waitFor();
     await page.waitForTimeout(1500);
     lines.push(`after reload: ${await c.check(page).catch((e) => `check failed: ${e.message}`)}`);
+  } else if (await panel(page).locator(".offer").count()) {
+    const offer = panel(page).locator(".offer");
+    await page.waitForTimeout(800); // Let the chat log finish scrolling.
+    lines.push(`FEATURE REQUEST. why: ${await offer.locator(".why").textContent()}`);
+    lines.push(`  title: ${await offer.locator(".ticket .summary").textContent()}`);
+    lines.push(`  details: ${await offer.locator(".ticket .details").textContent()}`);
+    lines.push(`  ${(await offer.locator(".instead").count()) ? await offer.locator(".instead").textContent() : "(no alternative offered)"}`);
+    await page.screenshot({ path: `${out}/${c.name}.png` });
   } else {
     lines.push(`NO PREVIEW. Panel said: ${(await panel(page).locator(".msg").last().textContent())?.trim()}`);
     await page.screenshot({ path: `${out}/${c.name}.png` });

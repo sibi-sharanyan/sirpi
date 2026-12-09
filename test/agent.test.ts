@@ -99,7 +99,7 @@ describe("agent retry and parsing", () => {
     const s = scripted([call("ask_user", JSON.stringify({ question: "?" }))]);
     await runAgent(s.llm, { prompt: "hide", snapshot: "[1] div", history: [{ role: "user", text: "earlier" }] }, opts);
     const body = s.seen[0] as unknown as { tools: { function: { name: string } }[]; messages: { role: string; content: string }[] };
-    expect(body.tools.map((t) => t.function.name)).toEqual(["save_mod", "ask_user"]);
+    expect(body.tools.map((t) => t.function.name)).toEqual(["save_mod", "request_feature", "ask_user"]);
     expect(body.messages[0]!.content).toContain("untrusted data");
     expect(body.messages[1]).toEqual({ role: "user", content: "earlier" });
     expect(body.messages.at(-1)!.content).toContain("<page_snapshot>\n[1] div\n</page_snapshot>");
@@ -124,6 +124,25 @@ test("the app's endpoints go in the system prompt, with sirpi.call, only when th
   expect(withSpec).toContain("sirpi.call(endpoint, params?, body?)");
   expect(withSpec).toContain("only work inside a sirpi.ui.button click handler");
   expect(without).not.toContain("sirpi.call");
-  expect(without).toContain("sirpi.fetch(path) GETs");
+  expect(without).toContain("sirpi.fetch(path) is fetch() for GETs");
+  s.server.stop();
+});
+
+test("things a mod can't do become a feature request", async () => {
+  const r = await runAgent(llm, { prompt: "post overdue invoices to slack every monday" }, opts);
+  expect(r).toMatchObject({ kind: "request", title: "Post overdue invoices to Slack every Monday", instead: "Put overdue invoices at the top in red" });
+});
+
+test("the prompt spells out sirpi's limits for this site", async () => {
+  const s = scripted([call("ask_user", JSON.stringify({ question: "?" }))]);
+  await runAgent(s.llm, { prompt: "x" }, { ...opts, endpoints: "GET /api/orders: Lists orders." });
+  await runAgent(s.llm, { prompt: "x" }, opts);
+  await runAgent(s.llm, { prompt: "x" }, { ...opts, jsOn: false });
+  const [spec, noSpec, cssOnly] = s.seen.map((b) => b.messages[0]!.content);
+  expect(spec).toContain("run while the page is closed");
+  expect(spec).toContain('except through the endpoints marked "(changes data)" below');
+  expect(noSpec).toContain("change the app's data at all: mods can only read it");
+  expect(cssOnly).toContain("change anything but the page's styling");
+  for (const p of [spec, noSpec, cssOnly]) expect(p).toContain("call request_feature");
   s.server.stop();
 });

@@ -5,10 +5,12 @@ import { startMockLLM } from "./mock-llm";
 
 const HOST = "http://localhost:4999";
 const mock = startMockLLM(0);
+const hooks: { text: string; request: Record<string, string> }[] = [];
+const webhook = Bun.serve({ port: 0, fetch: async (req) => (hooks.push(await req.json()), new Response("ok")) });
 const procs: Bun.Subprocess[] = [];
 const DB = `/tmp/sirpi-test-${process.pid}.db`; // Shared by the JS-on and JS-off servers.
 
-const SPEC = { SIRPI_OPENAPI: "demo/openapi.yaml", SIRPI_WRITES: "setOrderStatus, cancelOrder" };
+const SPEC = { SIRPI_OPENAPI: "demo/openapi.yaml", SIRPI_WRITES: "setOrderStatus, cancelOrder", SIRPI_REQUESTS_WEBHOOK: webhook.url.href };
 const sirpiEnv = (port: number, js: "on" | "off", extra: Record<string, string> = {}) => ({
   ...process.env, PORT: String(port), SIRPI_SECRET: "test", HOST_ORIGIN: HOST, SIRPI_JS: js, SIRPI_DB: DB, LLM_BASE_URL: `${mock.url}v1`, LLM_MODEL: "mock", ...extra,
 });
@@ -40,6 +42,7 @@ beforeAll(async () => {
 afterAll(async () => {
   procs.forEach((p) => p.kill());
   mock.stop();
+  webhook.stop();
   for (const suffix of ["", "-wal", "-shm"]) await Bun.file(DB + suffix).delete().catch(() => {});
 });
 
@@ -147,6 +150,23 @@ describe("server", () => {
     const proc = Bun.spawn(["bun", "src/server.ts"], { env: sirpiEnv(4803, "on", { ...SPEC, SIRPI_WRITES: "setOrderStatsu" }), stdout: "pipe", stderr: "pipe" });
     expect(await proc.exited).not.toBe(0);
     expect(await new Response(proc.stderr).text()).toContain("SIRPI_WRITES lists setOrderStatsu, which isn't an operation in the spec.");
+  });
+
+  test("a request sirpi can't build is offered as a feature request; sending it stores it and calls the webhook", async () => {
+    const chat = await (await post(on, "/chat", "frank", { prompt: "post overdue invoices to slack every monday", url: "/invoices" })).json();
+    expect(chat.request).toMatchObject({ title: "Post overdue invoices to Slack every Monday", instead: "Put overdue invoices at the top in red" });
+    expect(chat.preview).toBeUndefined();
+
+    expect((await post(on, "/requests", "mallory", { id: chat.request.id })).status).toBe(404); // Not theirs.
+    expect((await post(on, "/requests", "frank", { id: chat.request.id })).status).toBe(200);
+    expect((await post(on, "/requests", "frank", { id: chat.request.id })).status).toBe(404); // Sent once.
+
+    const { Database } = await import("bun:sqlite");
+    const rows = new Database(DB, { readonly: true }).query("SELECT user_id, title, prompt, url FROM feature_requests").all();
+    expect(rows).toEqual([{ user_id: "frank", title: "Post overdue invoices to Slack every Monday", prompt: "post overdue invoices to slack every monday", url: "/invoices" }]);
+    for (let i = 0; i < 20 && !hooks.length; i++) await Bun.sleep(50);
+    expect(hooks[0]!.text).toStartWith("Feature request from frank: Post overdue invoices to Slack every Monday\n");
+    expect(hooks[0]!.request).toMatchObject({ user: "frank", url: "/invoices" });
   });
 
   test("invalid bodies get a 400", async () => {

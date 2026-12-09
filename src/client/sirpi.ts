@@ -10,6 +10,7 @@ type Endpoint = { key: string; method: string; path: string; write: boolean; con
 const tag = document.currentScript as HTMLScriptElement;
 const ORIGIN = new URL(tag.src).origin;
 const user = tag.dataset.user ?? "";
+export const APP_NAME = tag.dataset.app; // Optional: names the team that gets feature requests.
 const auth = `user=${encodeURIComponent(user)}&hash=${encodeURIComponent(tag.dataset.hash ?? "")}`;
 const cacheKey = `sirpi:css:${user}`;
 

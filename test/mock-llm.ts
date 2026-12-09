@@ -40,6 +40,16 @@ export function respond(messages: Msg[]) {
 
   if (tag(last, "broken_mod"))
     return saveMod({ summary: "Added a badge to the page header", js: `return sirpi.on("header", (el) => { el.dataset.sirpiFixed = "1"; return () => delete el.dataset.sirpiFixed; });` });
+  if (request.includes("slack"))
+    return {
+      name: "request_feature",
+      args: JSON.stringify({
+        why: "Customizations only change this page in your browser, so they can't post to Slack or run on a schedule.",
+        title: "Post overdue invoices to Slack every Monday",
+        details: "Alice in accounts wants the overdue invoice list posted to a Slack channel each Monday morning, so the team can chase them.",
+        instead: "Put overdue invoices at the top in red",
+      }),
+    };
   if (request.includes("automatically"))
     return saveMod({ summary: "Ships order 1045 on every load", js: `sirpi.call("POST /api/orders/{id}/status", { id: 1045 }, { status: "Shipped" });` });
   if (request.includes("lost"))
